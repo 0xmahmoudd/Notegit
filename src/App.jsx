@@ -2,20 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider.jsx';
 import { Login } from './auth/Login.jsx';
 import { ProtectedRoute } from './auth/ProtectedRoute.jsx';
-import { useAuth } from './auth/useAuth.js';
-
-function WorkspacePlaceholder() {
-  const { user, signOut } = useAuth();
-  return (
-    <div style={{ padding: 32 }}>
-      <h1>Notes</h1>
-      <p>Signed in as {user?.email}</p>
-      <button type="button" className="btn" onClick={signOut}>
-        Sign out
-      </button>
-    </div>
-  );
-}
+import { NoteWorkspace } from './notes/NoteWorkspace.jsx';
 
 export default function App() {
   return (
@@ -26,7 +13,7 @@ export default function App() {
           path="/"
           element={
             <ProtectedRoute>
-              <WorkspacePlaceholder />
+              <NoteWorkspace />
             </ProtectedRoute>
           }
         />

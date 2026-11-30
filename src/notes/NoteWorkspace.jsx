@@ -1,0 +1,406 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../auth/useAuth.js';
+import { Icon } from '../components/Icons.jsx';
+import { CodeMirrorEditor } from '../editor/CodeMirrorEditor.jsx';
+import { MarkdownPreview } from '../preview/MarkdownPreview.jsx';
+import { loadSettings } from '../settings/settingsStorage.js';
+import { NotesList } from './NotesList.jsx';
+import { createNote, deleteNote, listNotes } from './notesApi.js';
+import { getLocalDraft, useAutosave } from './useAutosave.js';
+import './workspace.css';
+
+const SAMPLE_STARTER = `# Welcome to Notes
+
+Write freely in **English** and **العربية** side by side.
+
+- Toggle direction between **Auto**, **RTL**, and **LTR**
+- Auto-save keeps your work synced without cluttering history
+- Use **Commit** to save named snapshots you can diff and restore
+
+\`\`\`javascript
+function greet(name) {
+  return \`Hello, \${name}!\`;
+}
+\`\`\`
+`;
+
+function useIsMobile(breakpoint = 860) {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= breakpoint : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, [breakpoint]);
+
+  return isMobile;
+}
+
+export function NoteWorkspace() {
+  const { user, signOut } = useAuth();
+  const isMobile = useIsMobile();
+  const initialSettings = useMemo(() => loadSettings(user?.id), [user?.id]);
+
+  const [notes, setNotes] = useState([]);
+  const [loadingNotes, setLoadingNotes] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [creating, setCreating] = useState(false);
+
+  const [activeNoteId, setActiveNoteId] = useState(null);
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [direction, setDirection] = useState(initialSettings.defaultDirection || 'auto');
+
+  const [viewMode, setViewMode] = useState(initialSettings.defaultViewMode || 'split');
+  const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const handleNoteSaved = useCallback((updated) => {
+    if (!updated) return;
+    setNotes((prev) =>
+      prev
+        .map((n) => (n.id === updated.id ? updated : n))
+        .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
+    );
+  }, []);
+
+  const { status: saveStatus, scheduleSave, flushSave, resetForNote } = useAutosave({
+    noteId: activeNoteId,
+    onSaved: handleNoteSaved,
+  });
+
+  const applySelectedNote = useCallback(
+    (note) => {
+      if (!note) {
+        setActiveNoteId(null);
+        setTitle('');
+        setContent('');
+        setDirection('auto');
+        resetForNote(null, false);
+        return;
+      }
+
+      const draft = getLocalDraft(note.id);
+      const hasNewerDraft =
+        draft &&
+        (draft.title !== note.title ||
+          draft.content !== note.content ||
+          draft.direction !== note.direction);
+
+      setActiveNoteId(note.id);
+      if (hasNewerDraft) {
+        setTitle(draft.title ?? note.title ?? '');
+        setContent(draft.content ?? note.content ?? '');
+        setDirection(draft.direction ?? note.direction ?? 'auto');
+        resetForNote(note.id, true);
+        scheduleSave({
+          noteId: note.id,
+          title: draft.title ?? note.title ?? '',
+          content: draft.content ?? note.content ?? '',
+          direction: draft.direction ?? note.direction ?? 'auto',
+        });
+      } else {
+        setTitle(note.title ?? '');
+        setContent(note.content ?? '');
+        setDirection(note.direction ?? 'auto');
+        resetForNote(note.id, false);
+      }
+    },
+    [resetForNote, scheduleSave]
+  );
+
+  const loadNotesData = useCallback(async () => {
+    setLoadError('');
+    try {
+      const rows = await listNotes();
+      setNotes(rows);
+      if (rows.length > 0) {
+        applySelectedNote(rows[0]);
+      } else {
+        applySelectedNote(null);
+      }
+    } catch (err) {
+      setLoadError(err?.message || 'Could not load notes.');
+    } finally {
+      setLoadingNotes(false);
+    }
+  }, [applySelectedNote]);
+
+  const retryLoadNotes = useCallback(() => {
+    setLoadingNotes(true);
+    loadNotesData();
+  }, [loadNotesData]);
+
+  useEffect(() => {
+    let active = true;
+    listNotes()
+      .then((rows) => {
+        if (!active) return;
+        setNotes(rows);
+        if (rows.length > 0) {
+          applySelectedNote(rows[0]);
+        } else {
+          applySelectedNote(null);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setLoadError(err?.message || 'Could not load notes.');
+      })
+      .finally(() => {
+        if (active) setLoadingNotes(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [applySelectedNote]);
+
+  const handleSelectNote = async (nextId) => {
+    if (nextId === activeNoteId) return;
+    await flushSave();
+    const target = notes.find((n) => n.id === nextId);
+    if (target) applySelectedNote(target);
+  };
+
+  const handleCreateNote = async () => {
+    setCreating(true);
+    setLoadError('');
+    try {
+      await flushSave();
+      const created = await createNote({
+        title: notes.length === 0 ? 'Getting Started' : '',
+        content: notes.length === 0 ? SAMPLE_STARTER : '',
+        direction: initialSettings.defaultDirection || 'auto',
+      });
+      setNotes((prev) => [created, ...prev]);
+      applySelectedNote(created);
+      setSidebarOpen(false);
+    } catch (err) {
+      setLoadError(err?.message || 'Failed to create note.');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleDeleteNote = async (id) => {
+    setLoadError('');
+    try {
+      await deleteNote(id);
+      setNotes((prev) => {
+        const remaining = prev.filter((n) => n.id !== id);
+        if (id === activeNoteId) {
+          applySelectedNote(remaining[0] || null);
+        }
+        return remaining;
+      });
+    } catch (err) {
+      setLoadError(err?.message || 'Failed to delete note.');
+    }
+  };
+
+  const updateField = (next) => {
+    if (!activeNoteId) return;
+    const nextTitle = next.title !== undefined ? next.title : title;
+    const nextContent = next.content !== undefined ? next.content : content;
+    const nextDirection = next.direction !== undefined ? next.direction : direction;
+
+    if (next.title !== undefined) setTitle(nextTitle);
+    if (next.content !== undefined) setContent(nextContent);
+    if (next.direction !== undefined) setDirection(nextDirection);
+
+    scheduleSave({
+      noteId: activeNoteId,
+      title: nextTitle,
+      content: nextContent,
+      direction: nextDirection,
+    });
+  };
+
+  // Ctrl/Cmd+S force save now
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        flushSave();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [flushSave]);
+
+  const effectiveMode = isMobile ? mobileTab : viewMode;
+  const showEditor = effectiveMode === 'edit' || effectiveMode === 'split';
+  const showPreview = effectiveMode === 'preview' || effectiveMode === 'split';
+
+  const saveLabel =
+    saveStatus === 'saving'
+      ? 'Saving…'
+      : saveStatus === 'error'
+        ? 'Error – retrying'
+        : saveStatus === 'saved'
+          ? 'Saved'
+          : '';
+
+  return (
+    <div className="workspace">
+      <NotesList
+        notes={notes}
+        activeNoteId={activeNoteId}
+        loading={loadingNotes}
+        creating={creating}
+        userEmail={user?.email}
+        open={sidebarOpen}
+        onCloseMobile={() => setSidebarOpen(false)}
+        onSelectNote={handleSelectNote}
+        onCreateNote={handleCreateNote}
+        onDeleteNote={handleDeleteNote}
+        onOpenSettings={() => {}}
+        onSignOut={signOut}
+      />
+
+      <main className="main-area">
+        <header className="toolbar">
+          <div className="toolbar-group">
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon mobile-only-btn"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open notes sidebar"
+            >
+              <Icon name="sidebar" size={16} />
+            </button>
+
+            {activeNoteId && (
+              <>
+                <div className="segmented desktop-view-modes" role="group" aria-label="View mode">
+                  {['edit', 'split', 'preview'].map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={`segmented-btn ${viewMode === mode ? 'active' : ''}`}
+                      onClick={() => setViewMode(mode)}
+                    >
+                      {mode === 'edit' ? 'Edit' : mode === 'split' ? 'Split' : 'Preview'}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="segmented mobile-view-tabs" role="tablist" aria-label="View tab">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mobileTab === 'edit'}
+                    className={`segmented-btn ${mobileTab === 'edit' ? 'active' : ''}`}
+                    onClick={() => setMobileTab('edit')}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mobileTab === 'preview'}
+                    className={`segmented-btn ${mobileTab === 'preview' ? 'active' : ''}`}
+                    onClick={() => setMobileTab('preview')}
+                  >
+                    Preview
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="toolbar-group">
+            {activeNoteId && saveLabel && (
+              <span
+                className={`autosave-badge ${saveStatus}`}
+                role="status"
+                aria-live="polite"
+              >
+                {saveLabel}
+              </span>
+            )}
+            {activeNoteId && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => flushSave()}
+                title="Save now (Ctrl/Cmd+S)"
+                aria-label="Save now"
+              >
+                <Icon name="save" size={15} />
+                <span>Save</span>
+              </button>
+            )}
+          </div>
+        </header>
+
+        {loadError && (
+          <div className="error-banner" role="alert">
+            <span>{loadError}</span>
+            <button type="button" className="btn btn-ghost" onClick={retryLoadNotes}>
+              Retry
+            </button>
+          </div>
+        )}
+
+        {loadingNotes ? (
+          <div className="empty-workspace">
+            <div className="spinner" />
+            <p>Loading your notes…</p>
+          </div>
+        ) : !activeNoteId ? (
+          <div className="empty-workspace">
+            <h2>No note selected</h2>
+            <p>Create a new Markdown note or select an existing note from the sidebar.</p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleCreateNote}
+              disabled={creating}
+            >
+              <Icon name="plus" size={16} />
+              <span>{creating ? 'Creating…' : 'New note'}</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="note-title-bar">
+              <input
+                type="text"
+                className="note-title-input"
+                placeholder="Untitled note"
+                aria-label="Note title"
+                dir={direction === 'auto' ? 'auto' : direction}
+                value={title}
+                onChange={(e) => updateField({ title: e.target.value })}
+              />
+            </div>
+
+            <div className="editor-body">
+              <div className={`panes ${effectiveMode}`}>
+                {showEditor && (
+                  <section className="pane-editor" aria-label="Markdown editor">
+                    <CodeMirrorEditor
+                      value={content}
+                      onChange={(nextContent) => updateField({ content: nextContent })}
+                    />
+                  </section>
+                )}
+                {showPreview && (
+                  <section className="pane-preview" aria-label="Markdown preview">
+                    <MarkdownPreview content={content} direction={direction} />
+                  </section>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

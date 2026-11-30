@@ -1,0 +1,167 @@
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { Compartment, EditorState } from '@codemirror/state';
+import {
+  drawSelection,
+  EditorView,
+  highlightActiveLine,
+  keymap,
+  lineNumbers,
+  placeholder as cmPlaceholder,
+} from '@codemirror/view';
+import { tags } from '@lezer/highlight';
+import { useEffect, useRef } from 'react';
+
+const markdownHighlightStyle = HighlightStyle.define([
+  { tag: tags.heading1, fontWeight: '700', fontSize: '1.35em', color: '#569CD6' },
+  { tag: tags.heading2, fontWeight: '700', fontSize: '1.2em', color: '#569CD6' },
+  { tag: tags.heading3, fontWeight: '600', fontSize: '1.1em', color: '#569CD6' },
+  { tag: [tags.heading4, tags.heading5, tags.heading6], fontWeight: '600', color: '#569CD6' },
+  { tag: tags.strong, fontWeight: '700', color: 'var(--editor-fg)' },
+  { tag: tags.emphasis, fontStyle: 'italic', color: 'var(--editor-fg)' },
+  { tag: tags.strikethrough, textDecoration: 'line-through', color: 'var(--fg-muted)' },
+  { tag: tags.link, color: '#4EC9B0', textDecoration: 'underline' },
+  { tag: tags.url, color: '#9CDCFE' },
+  { tag: tags.quote, color: '#6A9955', fontStyle: 'italic' },
+  { tag: tags.list, color: '#C586C0' },
+  { tag: [tags.monospace, tags.processingInstruction], color: '#CE9178', fontFamily: 'var(--font-code)' },
+  { tag: tags.meta, color: 'var(--fg-muted)' },
+  { tag: tags.comment, color: '#6A9955' },
+]);
+
+const editorBaseTheme = EditorView.theme({
+  '&': {
+    height: '100%',
+    backgroundColor: 'var(--editor-bg)',
+    color: 'var(--editor-fg)',
+    fontFamily: 'var(--font-reading)',
+    fontSize: 'var(--reading-font-size)',
+  },
+  '.cm-scroller': {
+    overflow: 'auto',
+    fontFamily: 'inherit',
+    lineHeight: 'var(--reading-line-height)',
+    padding: '16px 0',
+  },
+  '.cm-content': {
+    padding: '0 24px 80px',
+    caretColor: 'var(--accent)',
+    minHeight: '100%',
+  },
+  '.cm-gutters': {
+    backgroundColor: 'var(--editor-bg)',
+    color: 'var(--editor-gutter)',
+    border: 'none',
+    paddingLeft: '8px',
+    fontFamily: 'var(--font-code)',
+    fontSize: '12px',
+  },
+  '.cm-activeLine': {
+    backgroundColor: 'var(--editor-active-line)',
+  },
+  '.cm-activeLineGutter': {
+    backgroundColor: 'transparent',
+    color: 'var(--fg-secondary)',
+  },
+  '&.cm-focused': {
+    outline: 'none',
+  },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
+    backgroundColor: 'var(--editor-selection)',
+  },
+  '.cm-line': {
+    padding: '1px 0',
+  },
+});
+
+export function CodeMirrorEditor({
+  value,
+  onChange,
+  readOnly = false,
+  placeholder = 'Write your note in Markdown…',
+}) {
+  const containerRef = useRef(null);
+  const viewRef = useRef(null);
+  const onChangeRef = useRef(onChange);
+  const readOnlyCompartmentRef = useRef(new Compartment());
+  const placeholderCompartmentRef = useRef(new Compartment());
+  const suppressChangeRef = useRef(false);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    const parent = containerRef.current;
+    if (!parent) return;
+
+    const readOnlyComp = readOnlyCompartmentRef.current;
+    const placeholderComp = placeholderCompartmentRef.current;
+
+    const state = EditorState.create({
+      doc: value || '',
+      extensions: [
+        lineNumbers(),
+        highlightActiveLine(),
+        history(),
+        drawSelection(),
+        EditorView.lineWrapping,
+        markdown({ base: markdownLanguage }),
+        syntaxHighlighting(markdownHighlightStyle),
+        editorBaseTheme,
+        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        readOnlyComp.of(EditorState.readOnly.of(readOnly)),
+        placeholderComp.of(cmPlaceholder(placeholder)),
+        EditorView.updateListener.of((update) => {
+          if (update.docChanged && !suppressChangeRef.current) {
+            onChangeRef.current?.(update.state.doc.toString());
+          }
+        }),
+      ],
+    });
+
+    const view = new EditorView({ state, parent });
+    viewRef.current = view;
+
+    return () => {
+      view.destroy();
+      viewRef.current = null;
+    };
+    // Mount once; prop updates are dispatched below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Sync external value changes (note switch / commit restore) without disrupting typing
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const current = view.state.doc.toString();
+    const next = value || '';
+    if (current === next) return;
+
+    suppressChangeRef.current = true;
+    view.dispatch({
+      changes: { from: 0, to: current.length, insert: next },
+    });
+    suppressChangeRef.current = false;
+  }, [value]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: readOnlyCompartmentRef.current.reconfigure(EditorState.readOnly.of(readOnly)),
+    });
+  }, [readOnly]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: placeholderCompartmentRef.current.reconfigure(cmPlaceholder(placeholder)),
+    });
+  }, [placeholder]);
+
+  return <div ref={containerRef} className="cm-host" />;
+}
