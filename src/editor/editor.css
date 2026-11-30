@@ -16,6 +16,11 @@
   border-right-color: var(--editor-cursor);
 }
 
+.cm-host .cm-editor .cm-selectionLayer .cm-selectionBackground,
+.cm-host .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background-color: var(--editor-selection) !important;
+}
+
 .cm-host .cm-dir-line-rtl {
   direction: rtl;
   text-align: right;

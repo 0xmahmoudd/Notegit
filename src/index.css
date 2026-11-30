@@ -38,6 +38,10 @@ textarea {
   caret-color: var(--editor-cursor);
 }
 
+::selection {
+  background-color: var(--editor-selection);
+}
+
 button {
   cursor: pointer;
 }

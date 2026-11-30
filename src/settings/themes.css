@@ -21,7 +21,7 @@
   --editor-cursor: #ffffff;
   --editor-gutter: #555b68;
   --editor-active-line: rgba(255, 255, 255, 0.035);
-  --editor-selection: rgba(124, 156, 255, 0.22);
+  --editor-selection: rgba(124, 156, 255, 0.28);
   --cm-heading: #569cd6;
   --cm-link: #4ec9b0;
   --cm-url: #9cdcfe;
@@ -101,7 +101,7 @@
   --editor-cursor: #ffffff;
   --editor-gutter: #4f6182;
   --editor-active-line: rgba(148, 180, 255, 0.045);
-  --editor-selection: rgba(96, 165, 250, 0.25);
+  --editor-selection: rgba(96, 165, 250, 0.28);
   --cm-heading: #569cd6;
   --cm-link: #4ec9b0;
   --cm-url: #9cdcfe;
