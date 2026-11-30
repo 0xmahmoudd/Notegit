@@ -77,7 +77,10 @@ a:focus-visible {
   padding: 7px 12px;
   font-size: 13px;
   font-weight: 500;
-  transition: background 140ms ease, border-color 140ms ease, opacity 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    opacity 140ms ease;
   white-space: nowrap;
 }
 

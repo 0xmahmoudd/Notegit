@@ -1,6 +1,14 @@
 export const THEMES = [
-  { id: 'antigravity', label: 'Antigravity Dark', description: 'Deep charcoal, calm modern contrast' },
-  { id: 'dark-modern-2026', label: 'Dark Modern 2026', description: 'VS Code Dark Modern 2026 palette' },
+  {
+    id: 'antigravity',
+    label: 'Antigravity Dark',
+    description: 'Deep charcoal, calm modern contrast',
+  },
+  {
+    id: 'dark-modern-2026',
+    label: 'Dark Modern 2026',
+    description: 'VS Code Dark Modern 2026 palette',
+  },
   { id: 'midnight', label: 'Midnight', description: 'Blue-tinted nocturnal slate' },
   { id: 'light', label: 'Light', description: 'Warm paper light mode' },
 ];

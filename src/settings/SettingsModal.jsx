@@ -1,12 +1,6 @@
 import { useEffect } from 'react';
 import { Icon } from '../components/Icons.jsx';
-import {
-  ACCENTS,
-  ARABIC_FONTS,
-  CODE_FONTS,
-  READING_FONTS,
-  THEMES,
-} from './settingsStorage.js';
+import { ACCENTS, ARABIC_FONTS, CODE_FONTS, READING_FONTS, THEMES } from './settingsStorage.js';
 import { useSettings } from './useSettings.js';
 import './settings.css';
 
@@ -207,7 +201,8 @@ export function SettingsModal({ open, onClose, onViewModeChange }) {
           </div>
 
           <div className="font-sample-box" dir="auto">
-            Reading bilingual notes in English and العربية with <code>const dir = &apos;ltr&apos;;</code>
+            Reading bilingual notes in English and العربية with{' '}
+            <code>const dir = &apos;ltr&apos;;</code>
           </div>
         </section>
 

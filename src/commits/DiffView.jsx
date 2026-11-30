@@ -8,9 +8,7 @@ export function DiffView({ oldText, newText, oldLabel = 'Commit', newLabel = 'Cu
 
   if (!hasChanges) {
     return (
-      <div className="diff-empty">
-        This commit has the exact same content as your current note.
-      </div>
+      <div className="diff-empty">This commit has the exact same content as your current note.</div>
     );
   }
 

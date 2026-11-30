@@ -66,8 +66,8 @@ export function CommitDialog({ open, isIdentical, onClose, onSubmit }) {
 
         {isIdentical ? (
           <div className="commit-info-box">
-            Your note content is identical to the latest commit. Edit the note before creating a
-            new version.
+            Your note content is identical to the latest commit. Edit the note before creating a new
+            version.
           </div>
         ) : null}
 
@@ -95,11 +95,7 @@ export function CommitDialog({ open, isIdentical, onClose, onSubmit }) {
             <button type="button" className="btn" onClick={onClose} disabled={submitting}>
               Cancel
             </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={isIdentical || submitting}
-            >
+            <button type="submit" className="btn btn-primary" disabled={isIdentical || submitting}>
               <Icon name="commit" size={15} />
               <span>{submitting ? 'Committing…' : 'Commit snapshot'}</span>
             </button>

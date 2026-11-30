@@ -80,7 +80,12 @@ export function NoteWorkspace() {
     );
   }, []);
 
-  const { status: saveStatus, scheduleSave, flushSave, resetForNote } = useAutosave({
+  const {
+    status: saveStatus,
+    scheduleSave,
+    flushSave,
+    resetForNote,
+  } = useAutosave({
     noteId: activeNoteId,
     onSaved: handleNoteSaved,
   });
@@ -463,11 +468,7 @@ export function NoteWorkspace() {
 
           <div className="toolbar-group">
             {activeNoteId && saveLabel && (
-              <span
-                className={`autosave-badge ${saveStatus}`}
-                role="status"
-                aria-live="polite"
-              >
+              <span className={`autosave-badge ${saveStatus}`} role="status" aria-live="polite">
                 {saveLabel}
               </span>
             )}
@@ -481,7 +482,7 @@ export function NoteWorkspace() {
                   aria-label="Save now"
                 >
                   <Icon name="save" size={15} />
-                  <span>Save</span>
+                  <span className="btn-label-hide-sm">Save</span>
                 </button>
                 <button
                   type="button"
@@ -500,7 +501,7 @@ export function NoteWorkspace() {
                   aria-label="Toggle commit history"
                 >
                   <Icon name="history" size={15} />
-                  <span>History</span>
+                  <span className="btn-label-hide-sm">History</span>
                 </button>
               </>
             )}

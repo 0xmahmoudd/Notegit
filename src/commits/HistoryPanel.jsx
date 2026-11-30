@@ -95,7 +95,8 @@ export function HistoryPanel({
                       onClick={() => setSelectedId(commit.id)}
                     >
                       <span className="history-item-message">
-                        {commit.message || (index === commits.length - 1 ? 'Initial snapshot' : 'Snapshot')}
+                        {commit.message ||
+                          (index === commits.length - 1 ? 'Initial snapshot' : 'Snapshot')}
                       </span>
                       <span
                         className="history-item-time"

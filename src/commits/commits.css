@@ -256,4 +256,14 @@
     z-index: 45;
     box-shadow: var(--shadow-lg);
   }
+
+  .history-item-delete {
+    opacity: 0.75;
+  }
+}
+
+@media (hover: none) {
+  .history-item-delete {
+    opacity: 0.75;
+  }
 }

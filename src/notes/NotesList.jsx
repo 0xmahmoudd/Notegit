@@ -25,20 +25,13 @@ export function NotesList({
     if (!q) return notes;
     return notes.filter(
       (n) =>
-        (n.title || '').toLowerCase().includes(q) ||
-        (n.content || '').toLowerCase().includes(q)
+        (n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q)
     );
   }, [notes, query]);
 
   return (
     <>
-      {open && (
-        <div
-          className="sidebar-backdrop"
-          onClick={onCloseMobile}
-          aria-hidden="true"
-        />
-      )}
+      {open && <div className="sidebar-backdrop" onClick={onCloseMobile} aria-hidden="true" />}
       <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Notes navigation">
         <div className="sidebar-header">
           <div className="sidebar-brand">
@@ -110,9 +103,7 @@ export function NotesList({
                     <span className="sidebar-item-title" dir="auto">
                       {displayTitle}
                     </span>
-                    <span className="sidebar-item-meta">
-                      {formatRelativeTime(note.updated_at)}
-                    </span>
+                    <span className="sidebar-item-meta">{formatRelativeTime(note.updated_at)}</span>
                   </button>
                   <button
                     type="button"

@@ -233,7 +233,9 @@
   font-weight: 500;
   padding: 5px 9px;
   border-radius: 4px;
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .segmented-btn:hover {
@@ -418,5 +420,26 @@
 
   .note-title-input {
     font-size: 20px;
+  }
+
+  .sidebar-item-delete {
+    opacity: 0.75;
+  }
+}
+
+@media (hover: none) {
+  .sidebar-item-delete {
+    opacity: 0.75;
+  }
+}
+
+@media (max-width: 520px) {
+  .toolbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .btn-label-hide-sm {
+    display: none;
   }
 }

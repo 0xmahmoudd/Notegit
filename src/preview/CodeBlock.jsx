@@ -61,10 +61,7 @@ export function CodeBlock({ language, code }) {
                   {lineTokens.length === 0
                     ? '\n'
                     : lineTokens.map((tok, tokIdx) => (
-                        <span
-                          key={tokIdx}
-                          style={tokenStyleFromBitmask(tok.color, tok.fontStyle)}
-                        >
+                        <span key={tokIdx} style={tokenStyleFromBitmask(tok.color, tok.fontStyle)}>
                           {tok.content}
                         </span>
                       ))}
