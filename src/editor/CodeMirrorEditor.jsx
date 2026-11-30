@@ -12,6 +12,8 @@ import {
 } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { useEffect, useRef } from 'react';
+import { createDirectionExtension, directionCompartment } from './directionPlugin.js';
+import './editor.css';
 
 const markdownHighlightStyle = HighlightStyle.define([
   { tag: tags.heading1, fontWeight: '700', fontSize: '1.35em', color: '#569CD6' },
@@ -25,7 +27,11 @@ const markdownHighlightStyle = HighlightStyle.define([
   { tag: tags.url, color: '#9CDCFE' },
   { tag: tags.quote, color: '#6A9955', fontStyle: 'italic' },
   { tag: tags.list, color: '#C586C0' },
-  { tag: [tags.monospace, tags.processingInstruction], color: '#CE9178', fontFamily: 'var(--font-code)' },
+  {
+    tag: [tags.monospace, tags.processingInstruction],
+    color: '#CE9178',
+    fontFamily: 'var(--font-code)',
+  },
   { tag: tags.meta, color: 'var(--fg-muted)' },
   { tag: tags.comment, color: '#6A9955' },
 ]);
@@ -77,6 +83,7 @@ const editorBaseTheme = EditorView.theme({
 
 export function CodeMirrorEditor({
   value,
+  direction = 'auto',
   onChange,
   readOnly = false,
   placeholder = 'Write your note in Markdown…',
@@ -113,6 +120,7 @@ export function CodeMirrorEditor({
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
         readOnlyComp.of(EditorState.readOnly.of(readOnly)),
         placeholderComp.of(cmPlaceholder(placeholder)),
+        directionCompartment.of(createDirectionExtension(direction)),
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !suppressChangeRef.current) {
             onChangeRef.current?.(update.state.doc.toString());
@@ -132,7 +140,6 @@ export function CodeMirrorEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync external value changes (note switch / commit restore) without disrupting typing
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -146,6 +153,14 @@ export function CodeMirrorEditor({
     });
     suppressChangeRef.current = false;
   }, [value]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: directionCompartment.reconfigure(createDirectionExtension(direction)),
+    });
+  }, [direction]);
 
   useEffect(() => {
     const view = viewRef.current;

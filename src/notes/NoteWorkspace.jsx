@@ -221,17 +221,33 @@ export function NoteWorkspace() {
     });
   };
 
-  // Ctrl/Cmd+S force save now
+  // Keyboard shortcuts: Ctrl/Cmd+S (save now), Ctrl/Cmd+Shift+D (cycle direction)
   useEffect(() => {
+    const order = ['auto', 'rtl', 'ltr'];
     const handleKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         flushSave();
+      } else if (
+        (e.metaKey || e.ctrlKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === 'd' &&
+        activeNoteId
+      ) {
+        e.preventDefault();
+        const nextDir = order[(order.indexOf(direction) + 1) % order.length];
+        setDirection(nextDir);
+        scheduleSave({
+          noteId: activeNoteId,
+          title,
+          content,
+          direction: nextDir,
+        });
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [flushSave]);
+  }, [activeNoteId, content, direction, flushSave, scheduleSave, title]);
 
   const effectiveMode = isMobile ? mobileTab : viewMode;
   const showEditor = effectiveMode === 'edit' || effectiveMode === 'split';
@@ -310,6 +326,28 @@ export function NoteWorkspace() {
                     Preview
                   </button>
                 </div>
+                <div
+                  className="segmented"
+                  role="group"
+                  aria-label="Text direction (Ctrl/Cmd+Shift+D to cycle)"
+                  title="Text direction (Ctrl/Cmd+Shift+D)"
+                >
+                  {[
+                    { id: 'auto', label: 'Auto' },
+                    { id: 'rtl', label: 'RTL' },
+                    { id: 'ltr', label: 'LTR' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`segmented-btn ${direction === opt.id ? 'active' : ''}`}
+                      aria-pressed={direction === opt.id}
+                      onClick={() => updateField({ direction: opt.id })}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </>
             )}
           </div>
@@ -387,6 +425,7 @@ export function NoteWorkspace() {
                   <section className="pane-editor" aria-label="Markdown editor">
                     <CodeMirrorEditor
                       value={content}
+                      direction={direction}
                       onChange={(nextContent) => updateField({ content: nextContent })}
                     />
                   </section>

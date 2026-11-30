@@ -9,6 +9,7 @@
   word-wrap: break-word;
 }
 
+/* Forced RTL/LTR uses unicode-bidi: isolate so English-first lines stay RTL in RTL mode */
 .markdown-preview.dir-rtl p,
 .markdown-preview.dir-rtl h1,
 .markdown-preview.dir-rtl h2,
@@ -16,26 +17,14 @@
 .markdown-preview.dir-rtl h4,
 .markdown-preview.dir-rtl h5,
 .markdown-preview.dir-rtl h6,
+.markdown-preview.dir-rtl ul,
+.markdown-preview.dir-rtl ol,
 .markdown-preview.dir-rtl li,
 .markdown-preview.dir-rtl blockquote,
 .markdown-preview.dir-rtl th,
 .markdown-preview.dir-rtl td {
+  direction: rtl;
   text-align: right;
-  unicode-bidi: plaintext;
-}
-
-/* Override unicode-bidi: plaintext in forced RTL/LTR so English-first lines stay RTL */
-.markdown-preview.dir-rtl p,
-.markdown-preview.dir-rtl h1,
-.markdown-preview.dir-rtl h2,
-.markdown-preview.dir-rtl h3,
-.markdown-preview.dir-rtl h4,
-.markdown-preview.dir-rtl h5,
-.markdown-preview.dir-rtl h6,
-.markdown-preview.dir-rtl li,
-.markdown-preview.dir-rtl blockquote,
-.markdown-preview.dir-rtl th,
-.markdown-preview.dir-rtl td {
   unicode-bidi: isolate;
 }
 
@@ -46,12 +35,29 @@
 .markdown-preview.dir-ltr h4,
 .markdown-preview.dir-ltr h5,
 .markdown-preview.dir-ltr h6,
+.markdown-preview.dir-ltr ul,
+.markdown-preview.dir-ltr ol,
 .markdown-preview.dir-ltr li,
 .markdown-preview.dir-ltr blockquote,
 .markdown-preview.dir-ltr th,
 .markdown-preview.dir-ltr td {
+  direction: ltr;
   text-align: left;
   unicode-bidi: isolate;
+}
+
+.markdown-preview.dir-auto p,
+.markdown-preview.dir-auto h1,
+.markdown-preview.dir-auto h2,
+.markdown-preview.dir-auto h3,
+.markdown-preview.dir-auto h4,
+.markdown-preview.dir-auto h5,
+.markdown-preview.dir-auto h6,
+.markdown-preview.dir-auto li,
+.markdown-preview.dir-auto blockquote,
+.markdown-preview.dir-auto th,
+.markdown-preview.dir-auto td {
+  text-align: start;
 }
 
 .preview-empty {

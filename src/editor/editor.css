@@ -1,0 +1,38 @@
+.cm-host {
+  height: 100%;
+}
+
+.cm-host .cm-dir-line-rtl {
+  direction: rtl;
+  text-align: right;
+  unicode-bidi: isolate;
+}
+
+.cm-host .cm-dir-line-ltr {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+
+.cm-host .cm-dir-line-auto {
+  text-align: start;
+  unicode-bidi: plaintext;
+}
+
+.cm-host .cm-line.cm-fenced-code-line {
+  direction: ltr !important;
+  text-align: left !important;
+  unicode-bidi: isolate !important;
+  font-family: var(--font-code);
+  font-size: 0.9em;
+  background-color: rgba(128, 128, 128, 0.06);
+  border-radius: 3px;
+  padding-inline: 6px;
+}
+
+.cm-host .cm-inline-code-span {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--font-code);
+  font-size: 0.9em;
+}
