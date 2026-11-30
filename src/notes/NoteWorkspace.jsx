@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../auth/useAuth.js';
+import { CommitDialog } from '../commits/CommitDialog.jsx';
+import { createCommit, deleteCommit, listCommits } from '../commits/commitsApi.js';
+import { HistoryPanel } from '../commits/HistoryPanel.jsx';
 import { Icon } from '../components/Icons.jsx';
 import { CodeMirrorEditor } from '../editor/CodeMirrorEditor.jsx';
 import { MarkdownPreview } from '../preview/MarkdownPreview.jsx';
 import { loadSettings } from '../settings/settingsStorage.js';
 import { NotesList } from './NotesList.jsx';
-import { createNote, deleteNote, listNotes } from './notesApi.js';
+import { createNote, deleteNote, listNotes, updateNote } from './notesApi.js';
 import { getLocalDraft, useAutosave } from './useAutosave.js';
 import './workspace.css';
 
@@ -59,6 +62,13 @@ export function NoteWorkspace() {
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // Commits & history state
+  const [commits, setCommits] = useState([]);
+  const [loadingCommits, setLoadingCommits] = useState(false);
+  const [commitsError, setCommitsError] = useState('');
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [commitDialogOpen, setCommitDialogOpen] = useState(false);
+
   const handleNoteSaved = useCallback((updated) => {
     if (!updated) return;
     setNotes((prev) =>
@@ -80,6 +90,7 @@ export function NoteWorkspace() {
         setTitle('');
         setContent('');
         setDirection('auto');
+        setCommits([]);
         resetForNote(null, false);
         return;
       }
@@ -160,11 +171,51 @@ export function NoteWorkspace() {
     };
   }, [applySelectedNote]);
 
+  const fetchCommitsForNote = useCallback(async (noteId) => {
+    if (!noteId) return;
+    setLoadingCommits(true);
+    setCommitsError('');
+    try {
+      const rows = await listCommits(noteId);
+      setCommits(rows);
+    } catch (err) {
+      setCommitsError(err?.message || 'Could not load commit history.');
+    } finally {
+      setLoadingCommits(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!activeNoteId) return;
+    let active = true;
+    listCommits(activeNoteId)
+      .then((rows) => {
+        if (!active) return;
+        setCommits(rows);
+        setCommitsError('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setCommitsError(err?.message || 'Could not load commit history.');
+      })
+      .finally(() => {
+        if (active) setLoadingCommits(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [activeNoteId]);
+
   const handleSelectNote = async (nextId) => {
     if (nextId === activeNoteId) return;
     await flushSave();
     const target = notes.find((n) => n.id === nextId);
-    if (target) applySelectedNote(target);
+    if (target) {
+      setLoadingCommits(true);
+      setCommitsError('');
+      applySelectedNote(target);
+    }
   };
 
   const handleCreateNote = async () => {
@@ -178,6 +229,7 @@ export function NoteWorkspace() {
         direction: initialSettings.defaultDirection || 'auto',
       });
       setNotes((prev) => [created, ...prev]);
+      setCommits([]);
       applySelectedNote(created);
       setSidebarOpen(false);
     } catch (err) {
@@ -221,13 +273,61 @@ export function NoteWorkspace() {
     });
   };
 
-  // Keyboard shortcuts: Ctrl/Cmd+S (save now), Ctrl/Cmd+Shift+D (cycle direction)
+  const handleCreateCommit = async (message) => {
+    if (!activeNoteId) return;
+    await flushSave();
+    const created = await createCommit({
+      noteId: activeNoteId,
+      content,
+      message,
+    });
+    setCommits((prev) => [created, ...prev]);
+  };
+
+  const handleRestoreCommit = async (commit) => {
+    if (!activeNoteId || !commit) return;
+    setContent(commit.content);
+    const updated = await updateNote(activeNoteId, {
+      title,
+      content: commit.content,
+      direction,
+    });
+    handleNoteSaved(updated);
+    resetForNote(activeNoteId, false);
+  };
+
+  const handleCommitAndRestore = async (commit) => {
+    if (!activeNoteId || !commit) return;
+    await flushSave();
+    const savedCommit = await createCommit({
+      noteId: activeNoteId,
+      content,
+      message: 'Auto-snapshot before restore',
+    });
+    setCommits((prev) => [savedCommit, ...prev]);
+    await handleRestoreCommit(commit);
+  };
+
+  const handleDeleteCommit = async (commitId) => {
+    setCommitsError('');
+    try {
+      await deleteCommit(commitId);
+      setCommits((prev) => prev.filter((c) => c.id !== commitId));
+    } catch (err) {
+      setCommitsError(err?.message || 'Failed to delete commit.');
+    }
+  };
+
+  // Keyboard shortcuts: Ctrl/Cmd+S (save now), Ctrl/Cmd+Enter (open commit), Ctrl/Cmd+Shift+D (cycle direction)
   useEffect(() => {
     const order = ['auto', 'rtl', 'ltr'];
     const handleKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         flushSave();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && activeNoteId) {
+        e.preventDefault();
+        setCommitDialogOpen(true);
       } else if (
         (e.metaKey || e.ctrlKey) &&
         e.shiftKey &&
@@ -248,6 +348,12 @@ export function NoteWorkspace() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeNoteId, content, direction, flushSave, scheduleSave, title]);
+
+  const latestCommit = commits[0] || null;
+  const isIdenticalToLatestCommit = Boolean(latestCommit && latestCommit.content === content);
+  const hasUncommittedChanges = latestCommit
+    ? latestCommit.content !== content
+    : Boolean(content.trim());
 
   const effectiveMode = isMobile ? mobileTab : viewMode;
   const showEditor = effectiveMode === 'edit' || effectiveMode === 'split';
@@ -326,6 +432,7 @@ export function NoteWorkspace() {
                     Preview
                   </button>
                 </div>
+
                 <div
                   className="segmented"
                   role="group"
@@ -363,16 +470,37 @@ export function NoteWorkspace() {
               </span>
             )}
             {activeNoteId && (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => flushSave()}
-                title="Save now (Ctrl/Cmd+S)"
-                aria-label="Save now"
-              >
-                <Icon name="save" size={15} />
-                <span>Save</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => flushSave()}
+                  title="Save now (Ctrl/Cmd+S)"
+                  aria-label="Save now"
+                >
+                  <Icon name="save" size={15} />
+                  <span>Save</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setCommitDialogOpen(true)}
+                  title="Commit version snapshot (Ctrl/Cmd+Enter)"
+                >
+                  <Icon name="commit" size={15} />
+                  <span>Commit</span>
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${historyOpen ? 'btn-primary' : ''}`}
+                  onClick={() => setHistoryOpen((prev) => !prev)}
+                  aria-pressed={historyOpen}
+                  aria-label="Toggle commit history"
+                >
+                  <Icon name="history" size={15} />
+                  <span>History</span>
+                </button>
+              </>
             )}
           </div>
         </header>
@@ -436,10 +564,32 @@ export function NoteWorkspace() {
                   </section>
                 )}
               </div>
+
+              <HistoryPanel
+                open={historyOpen}
+                commits={commits}
+                loading={loadingCommits}
+                error={commitsError}
+                currentContent={content}
+                direction={direction}
+                hasUncommittedChanges={hasUncommittedChanges}
+                onClose={() => setHistoryOpen(false)}
+                onRestore={handleRestoreCommit}
+                onCommitAndRestore={handleCommitAndRestore}
+                onDeleteCommit={handleDeleteCommit}
+                onRetry={() => fetchCommitsForNote(activeNoteId)}
+              />
             </div>
           </>
         )}
       </main>
+
+      <CommitDialog
+        open={commitDialogOpen}
+        isIdentical={isIdenticalToLatestCommit}
+        onClose={() => setCommitDialogOpen(false)}
+        onSubmit={handleCreateCommit}
+      />
     </div>
   );
 }
