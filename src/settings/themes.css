@@ -21,6 +21,12 @@
   --editor-gutter: #555b68;
   --editor-active-line: rgba(255, 255, 255, 0.035);
   --editor-selection: rgba(124, 156, 255, 0.22);
+  --cm-heading: #569cd6;
+  --cm-link: #4ec9b0;
+  --cm-url: #9cdcfe;
+  --cm-quote: #6a9955;
+  --cm-list: #c586c0;
+  --cm-code: #ce9178;
   --code-block-bg: #121314;
   --code-block-border: rgba(255, 255, 255, 0.08);
   --code-block-header: #191a1b;
@@ -54,6 +60,12 @@
   --editor-gutter: #858889;
   --editor-active-line: #242526;
   --editor-selection: rgba(39, 103, 130, 0.55);
+  --cm-heading: #569cd6;
+  --cm-link: #4ec9b0;
+  --cm-url: #9cdcfe;
+  --cm-quote: #6a9955;
+  --cm-list: #c586c0;
+  --cm-code: #ce9178;
   --code-block-bg: #121314;
   --code-block-border: #2a2b2c;
   --code-block-header: #191a1b;
@@ -87,6 +99,12 @@
   --editor-gutter: #4f6182;
   --editor-active-line: rgba(148, 180, 255, 0.045);
   --editor-selection: rgba(96, 165, 250, 0.25);
+  --cm-heading: #569cd6;
+  --cm-link: #4ec9b0;
+  --cm-url: #9cdcfe;
+  --cm-quote: #6a9955;
+  --cm-list: #c586c0;
+  --cm-code: #ce9178;
   --code-block-bg: #121314;
   --code-block-border: rgba(148, 175, 230, 0.14);
   --code-block-header: #191a1b;
@@ -120,6 +138,12 @@
   --editor-gutter: #9e998e;
   --editor-active-line: rgba(24, 24, 27, 0.03);
   --editor-selection: rgba(59, 130, 246, 0.18);
+  --cm-heading: #0550ae;
+  --cm-link: #0f766e;
+  --cm-url: #0369a1;
+  --cm-quote: #15803d;
+  --cm-list: #9333ea;
+  --cm-code: #b45309;
   /* Keep code blocks faithfully styled with Dark Modern 2026 */
   --code-block-bg: #121314;
   --code-block-border: #2a2b2c;

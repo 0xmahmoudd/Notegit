@@ -260,6 +260,11 @@
 .code-block-shiki code {
   font-family: var(--font-code);
   direction: ltr;
+  color: #bbbebf;
+}
+
+.code-line {
+  display: inline;
 }
 
 @media (max-width: 768px) {

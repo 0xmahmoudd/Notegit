@@ -1,8 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from '../components/Icons.jsx';
+import { highlightCodeLines } from './shikiHighlighter.js';
+
+function tokenStyleFromBitmask(color, fontStyle = 0) {
+  const style = {};
+  if (color) style.color = color;
+  if (fontStyle & 1) style.fontStyle = 'italic';
+  if (fontStyle & 2) style.fontWeight = '600';
+  if (fontStyle & 4) style.textDecoration = 'underline';
+  return style;
+}
 
 export function CodeBlock({ language, code }) {
   const [copied, setCopied] = useState(false);
+  const [lines, setLines] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    highlightCodeLines(code, language)
+      .then((tokens) => {
+        if (active) setLines(tokens);
+      })
+      .catch(() => {
+        if (active) setLines(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [code, language]);
 
   const handleCopy = async () => {
     try {
@@ -10,7 +35,7 @@ export function CodeBlock({ language, code }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      // Clipboard might be blocked in non-HTTPS contexts
+      // Clipboard may be blocked in non-HTTPS contexts
     }
   };
 
@@ -29,7 +54,25 @@ export function CodeBlock({ language, code }) {
         </button>
       </div>
       <pre className="code-block-pre" dir="ltr">
-        <code>{code}</code>
+        <code>
+          {lines
+            ? lines.map((lineTokens, lineIdx) => (
+                <span key={lineIdx} className="code-line">
+                  {lineTokens.length === 0
+                    ? '\n'
+                    : lineTokens.map((tok, tokIdx) => (
+                        <span
+                          key={tokIdx}
+                          style={tokenStyleFromBitmask(tok.color, tok.fontStyle)}
+                        >
+                          {tok.content}
+                        </span>
+                      ))}
+                  {lineIdx < lines.length - 1 ? '\n' : ''}
+                </span>
+              ))
+            : code}
+        </code>
       </pre>
     </div>
   );

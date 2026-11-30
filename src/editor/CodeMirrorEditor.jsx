@@ -16,24 +16,24 @@ import { createDirectionExtension, directionCompartment } from './directionPlugi
 import './editor.css';
 
 const markdownHighlightStyle = HighlightStyle.define([
-  { tag: tags.heading1, fontWeight: '700', fontSize: '1.35em', color: '#569CD6' },
-  { tag: tags.heading2, fontWeight: '700', fontSize: '1.2em', color: '#569CD6' },
-  { tag: tags.heading3, fontWeight: '600', fontSize: '1.1em', color: '#569CD6' },
-  { tag: [tags.heading4, tags.heading5, tags.heading6], fontWeight: '600', color: '#569CD6' },
+  { tag: tags.heading1, fontWeight: '700', fontSize: '1.35em', color: 'var(--cm-heading)' },
+  { tag: tags.heading2, fontWeight: '700', fontSize: '1.2em', color: 'var(--cm-heading)' },
+  { tag: tags.heading3, fontWeight: '600', fontSize: '1.1em', color: 'var(--cm-heading)' },
+  { tag: [tags.heading4, tags.heading5, tags.heading6], fontWeight: '600', color: 'var(--cm-heading)' },
   { tag: tags.strong, fontWeight: '700', color: 'var(--editor-fg)' },
   { tag: tags.emphasis, fontStyle: 'italic', color: 'var(--editor-fg)' },
   { tag: tags.strikethrough, textDecoration: 'line-through', color: 'var(--fg-muted)' },
-  { tag: tags.link, color: '#4EC9B0', textDecoration: 'underline' },
-  { tag: tags.url, color: '#9CDCFE' },
-  { tag: tags.quote, color: '#6A9955', fontStyle: 'italic' },
-  { tag: tags.list, color: '#C586C0' },
+  { tag: tags.link, color: 'var(--cm-link)', textDecoration: 'underline' },
+  { tag: tags.url, color: 'var(--cm-url)' },
+  { tag: tags.quote, color: 'var(--cm-quote)', fontStyle: 'italic' },
+  { tag: tags.list, color: 'var(--cm-list)' },
   {
     tag: [tags.monospace, tags.processingInstruction],
-    color: '#CE9178',
+    color: 'var(--cm-code)',
     fontFamily: 'var(--font-code)',
   },
   { tag: tags.meta, color: 'var(--fg-muted)' },
-  { tag: tags.comment, color: '#6A9955' },
+  { tag: tags.comment, color: 'var(--cm-quote)' },
 ]);
 
 const editorBaseTheme = EditorView.theme({
