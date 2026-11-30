@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Icon } from '../components/Icons.jsx';
-import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
+import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from '../lib/supabase.js';
 import { useAuth } from './useAuth.js';
 import './auth.css';
 
@@ -18,13 +18,11 @@ export function Login() {
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
-    const url = import.meta.env.VITE_SUPABASE_URL;
-    const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
     let active = true;
 
     // Query Supabase public auth settings so unconfigured providers hide/disable cleanly
-    fetch(`${url}/auth/v1/settings`, {
-      headers: { apikey: key },
+    fetch(`${supabaseUrl}/auth/v1/settings`, {
+      headers: { apikey: supabaseAnonKey },
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
