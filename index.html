@@ -17,6 +17,30 @@
           var root = document.documentElement;
           if (s.theme) root.setAttribute('data-theme', s.theme);
           if (s.accent) root.setAttribute('data-accent', s.accent);
+          var readingMap = {
+            newsreader: "'Newsreader Variable', Georgia",
+            'source-serif-4': "'Source Serif 4 Variable', Georgia",
+            inter: "'Inter Variable', system-ui",
+          };
+          var arabicMap = {
+            'ibm-plex': "'IBM Plex Sans Arabic'",
+            'noto-naskh': "'Noto Naskh Arabic'",
+            cairo: "'Cairo'",
+          };
+          var codeMap = {
+            'jetbrains-mono': "'JetBrains Mono Variable', monospace",
+            'fira-code': "'Fira Code Variable', monospace",
+          };
+          var ar = arabicMap[s.arabicFont] || arabicMap['ibm-plex'];
+          var rd = readingMap[s.readingFont] || readingMap.newsreader;
+          var cd = codeMap[s.codeFont] || codeMap['jetbrains-mono'];
+          var fb = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          root.style.setProperty('--font-ui', "'Inter Variable', " + ar + ', ' + fb);
+          root.style.setProperty('--font-reading', rd + ', ' + ar + ', ' + fb);
+          root.style.setProperty('--font-arabic', ar + ', sans-serif');
+          root.style.setProperty('--font-code', cd + ', ui-monospace, SFMono-Regular, monospace');
+          if (s.fontSize) root.style.setProperty('--reading-font-size', s.fontSize + 'px');
+          if (s.lineHeight) root.style.setProperty('--reading-line-height', String(s.lineHeight));
         } catch (e) {
           // Ignore malformed storage before app mounts
         }

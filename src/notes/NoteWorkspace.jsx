@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../auth/useAuth.js';
 import { CommitDialog } from '../commits/CommitDialog.jsx';
 import { createCommit, deleteCommit, listCommits } from '../commits/commitsApi.js';
@@ -6,7 +6,8 @@ import { HistoryPanel } from '../commits/HistoryPanel.jsx';
 import { Icon } from '../components/Icons.jsx';
 import { CodeMirrorEditor } from '../editor/CodeMirrorEditor.jsx';
 import { MarkdownPreview } from '../preview/MarkdownPreview.jsx';
-import { loadSettings } from '../settings/settingsStorage.js';
+import { SettingsModal } from '../settings/SettingsModal.jsx';
+import { useSettings } from '../settings/useSettings.js';
 import { NotesList } from './NotesList.jsx';
 import { createNote, deleteNote, listNotes, updateNote } from './notesApi.js';
 import { getLocalDraft, useAutosave } from './useAutosave.js';
@@ -45,8 +46,8 @@ function useIsMobile(breakpoint = 860) {
 
 export function NoteWorkspace() {
   const { user, signOut } = useAuth();
+  const { settings } = useSettings();
   const isMobile = useIsMobile();
-  const initialSettings = useMemo(() => loadSettings(user?.id), [user?.id]);
 
   const [notes, setNotes] = useState([]);
   const [loadingNotes, setLoadingNotes] = useState(true);
@@ -56,11 +57,12 @@ export function NoteWorkspace() {
   const [activeNoteId, setActiveNoteId] = useState(null);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [direction, setDirection] = useState(initialSettings.defaultDirection || 'auto');
+  const [direction, setDirection] = useState(settings.defaultDirection || 'auto');
 
-  const [viewMode, setViewMode] = useState(initialSettings.defaultViewMode || 'split');
+  const [viewMode, setViewMode] = useState(settings.defaultViewMode || 'split');
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Commits & history state
   const [commits, setCommits] = useState([]);
@@ -226,7 +228,7 @@ export function NoteWorkspace() {
       const created = await createNote({
         title: notes.length === 0 ? 'Getting Started' : '',
         content: notes.length === 0 ? SAMPLE_STARTER : '',
-        direction: initialSettings.defaultDirection || 'auto',
+        direction: settings.defaultDirection || 'auto',
       });
       setNotes((prev) => [created, ...prev]);
       setCommits([]);
@@ -381,7 +383,7 @@ export function NoteWorkspace() {
         onSelectNote={handleSelectNote}
         onCreateNote={handleCreateNote}
         onDeleteNote={handleDeleteNote}
-        onOpenSettings={() => {}}
+        onOpenSettings={() => setSettingsOpen(true)}
         onSignOut={signOut}
       />
 
@@ -589,6 +591,12 @@ export function NoteWorkspace() {
         isIdentical={isIdenticalToLatestCommit}
         onClose={() => setCommitDialogOpen(false)}
         onSubmit={handleCreateCommit}
+      />
+
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onViewModeChange={(mode) => setViewMode(mode)}
       />
     </div>
   );
