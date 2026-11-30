@@ -31,8 +31,9 @@ const markdownHighlightStyle = HighlightStyle.define([
   { tag: tags.url, color: 'var(--cm-url)' },
   { tag: tags.quote, color: 'var(--cm-quote)', fontStyle: 'italic' },
   { tag: tags.list, color: 'var(--cm-list)' },
+  { tag: tags.processingInstruction, color: 'var(--cm-code)' },
   {
-    tag: [tags.monospace, tags.processingInstruction],
+    tag: tags.monospace,
     color: 'var(--cm-code)',
     fontFamily: 'var(--font-code)',
   },
@@ -56,8 +57,12 @@ const editorBaseTheme = EditorView.theme({
   },
   '.cm-content': {
     padding: '0 24px 80px',
-    caretColor: 'var(--accent)',
+    caretColor: 'var(--editor-cursor)',
     minHeight: '100%',
+  },
+  '.cm-cursor, .cm-dropCursor': {
+    borderLeft: '2px solid var(--editor-cursor)',
+    borderRightColor: 'var(--editor-cursor)',
   },
   '.cm-gutters': {
     backgroundColor: 'var(--editor-bg)',

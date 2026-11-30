@@ -33,6 +33,11 @@ select {
   color: inherit;
 }
 
+input,
+textarea {
+  caret-color: var(--editor-cursor);
+}
+
 button {
   cursor: pointer;
 }

@@ -18,6 +18,7 @@
   --fg-faint: #555b68;
   --editor-bg: #0f1116;
   --editor-fg: #e6e9ef;
+  --editor-cursor: #ffffff;
   --editor-gutter: #555b68;
   --editor-active-line: rgba(255, 255, 255, 0.035);
   --editor-selection: rgba(124, 156, 255, 0.22);
@@ -57,6 +58,7 @@
   --fg-faint: #555555;
   --editor-bg: #121314;
   --editor-fg: #bbbebf;
+  --editor-cursor: #ffffff;
   --editor-gutter: #858889;
   --editor-active-line: #242526;
   --editor-selection: rgba(39, 103, 130, 0.55);
@@ -96,6 +98,7 @@
   --fg-faint: #4b5c7d;
   --editor-bg: #0b1120;
   --editor-fg: #dce6f7;
+  --editor-cursor: #ffffff;
   --editor-gutter: #4f6182;
   --editor-active-line: rgba(148, 180, 255, 0.045);
   --editor-selection: rgba(96, 165, 250, 0.25);
@@ -135,6 +138,7 @@
   --fg-faint: #9e998e;
   --editor-bg: #fcfbf9;
   --editor-fg: #1f1e1b;
+  --editor-cursor: #111111;
   --editor-gutter: #9e998e;
   --editor-active-line: rgba(24, 24, 27, 0.03);
   --editor-selection: rgba(59, 130, 246, 0.18);

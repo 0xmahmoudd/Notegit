@@ -6,6 +6,16 @@
   scrollbar-gutter: stable;
 }
 
+.cm-host .cm-line {
+  font-variant-ligatures: none;
+}
+
+.cm-host .cm-editor .cm-cursor,
+.cm-host .cm-editor .cm-dropCursor {
+  border-left: 2px solid var(--editor-cursor);
+  border-right-color: var(--editor-cursor);
+}
+
 .cm-host .cm-dir-line-rtl {
   direction: rtl;
   text-align: right;
