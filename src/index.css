@@ -116,6 +116,11 @@ a:focus-visible {
   color: var(--fg-primary);
 }
 
+.btn-ghost.active {
+  background: var(--bg-active);
+  color: var(--fg-primary);
+}
+
 .btn-danger {
   background: var(--danger-soft);
   border-color: transparent;

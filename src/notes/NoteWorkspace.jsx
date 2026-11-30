@@ -62,6 +62,13 @@ export function NoteWorkspace() {
   const [viewMode, setViewMode] = useState(settings.defaultViewMode || 'split');
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('notes_sidebar_collapsed_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Commits & history state
@@ -325,13 +332,32 @@ export function NoteWorkspace() {
     }
   };
 
-  // Keyboard shortcuts: Ctrl/Cmd+S (save now), Ctrl/Cmd+Enter (open commit), Ctrl/Cmd+Shift+D (cycle direction)
+  const toggleSidebar = useCallback(() => {
+    if (isMobile) {
+      setSidebarOpen((prev) => !prev);
+      return;
+    }
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('notes_sidebar_collapsed_v1', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, [isMobile]);
+
+  // Keyboard shortcuts: Ctrl/Cmd+S (save now), Ctrl/Cmd+Enter (open commit), Ctrl/Cmd+Shift+D (cycle direction), Ctrl/Cmd+B (toggle sidebar)
   useEffect(() => {
     const order = ['auto', 'rtl', 'ltr'];
     const handleKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         flushSave();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b' && !e.shiftKey) {
+        e.preventDefault();
+        toggleSidebar();
       } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && activeNoteId) {
         e.preventDefault();
         setCommitDialogOpen(true);
@@ -354,7 +380,7 @@ export function NoteWorkspace() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeNoteId, content, direction, flushSave, scheduleSave, title]);
+  }, [activeNoteId, content, direction, flushSave, scheduleSave, title, toggleSidebar]);
 
   const latestCommit = commits[0] || null;
   const isIdenticalToLatestCommit = Boolean(latestCommit && latestCommit.content === content);
@@ -384,6 +410,7 @@ export function NoteWorkspace() {
         creating={creating}
         userEmail={user?.email}
         open={sidebarOpen}
+        collapsed={sidebarCollapsed}
         onCloseMobile={() => setSidebarOpen(false)}
         onSelectNote={handleSelectNote}
         onCreateNote={handleCreateNote}
@@ -397,9 +424,23 @@ export function NoteWorkspace() {
           <div className="toolbar-group">
             <button
               type="button"
-              className="btn btn-ghost btn-icon mobile-only-btn"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open notes sidebar"
+              className={`btn btn-ghost btn-icon ${!isMobile && !sidebarCollapsed ? 'active' : ''}`}
+              onClick={toggleSidebar}
+              aria-label={
+                isMobile
+                  ? 'Open notes sidebar'
+                  : sidebarCollapsed
+                    ? 'Show sidebar (Ctrl/Cmd+B)'
+                    : 'Hide sidebar (Ctrl/Cmd+B)'
+              }
+              aria-expanded={isMobile ? sidebarOpen : !sidebarCollapsed}
+              title={
+                isMobile
+                  ? 'Toggle notes sidebar'
+                  : sidebarCollapsed
+                    ? 'Show sidebar (Ctrl/Cmd+B)'
+                    : 'Hide sidebar (Ctrl/Cmd+B)'
+              }
             >
               <Icon name="sidebar" size={16} />
             </button>

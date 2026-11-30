@@ -10,6 +10,7 @@ export function NotesList({
   creating,
   userEmail,
   open,
+  collapsed,
   onCloseMobile,
   onSelectNote,
   onCreateNote,
@@ -32,7 +33,11 @@ export function NotesList({
   return (
     <>
       {open && <div className="sidebar-backdrop" onClick={onCloseMobile} aria-hidden="true" />}
-      <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Notes navigation">
+      <aside
+        className={`sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}
+        aria-label="Notes navigation"
+        aria-hidden={collapsed || undefined}
+      >
         <div className="sidebar-header">
           <div className="sidebar-brand">
             <span className="sidebar-brand-icon">

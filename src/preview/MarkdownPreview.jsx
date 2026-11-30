@@ -1,6 +1,7 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { CodeBlock } from './CodeBlock.jsx';
+import { MermaidBlock } from './MermaidBlock.jsx';
 import './preview.css';
 
 export function MarkdownPreview({ content, direction = 'auto' }) {
@@ -67,6 +68,10 @@ export function MarkdownPreview({ content, direction = 'auto' }) {
               const isBlock = Boolean(match) || String(children ?? '').includes('\n');
 
               if (isBlock) {
+                const lang = (match?.[1] || '').toLowerCase();
+                if (lang === 'mermaid') {
+                  return <MermaidBlock code={text} />;
+                }
                 return <CodeBlock language={match?.[1] || 'text'} code={text} />;
               }
 
