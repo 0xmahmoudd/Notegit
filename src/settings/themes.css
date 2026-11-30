@@ -1,0 +1,226 @@
+/* Theme definitions applied via :root[data-theme="..."] and :root[data-accent="..."] */
+
+:root,
+:root[data-theme='antigravity'] {
+  color-scheme: dark;
+  --bg-app: #0c0d10;
+  --bg-sidebar: #111318;
+  --bg-surface: #16181f;
+  --bg-elevated: #1c1f28;
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  --bg-active: rgba(255, 255, 255, 0.08);
+  --bg-input: #12141a;
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --fg-primary: #eceef3;
+  --fg-secondary: #b4b9c4;
+  --fg-muted: #7c8290;
+  --fg-faint: #555b68;
+  --editor-bg: #0f1116;
+  --editor-fg: #e6e9ef;
+  --editor-gutter: #555b68;
+  --editor-active-line: rgba(255, 255, 255, 0.035);
+  --editor-selection: rgba(124, 156, 255, 0.22);
+  --code-block-bg: #121314;
+  --code-block-border: rgba(255, 255, 255, 0.08);
+  --code-block-header: #191a1b;
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme='dark-modern-2026'] {
+  color-scheme: dark;
+  --bg-app: #121314;
+  --bg-sidebar: #191a1b;
+  --bg-surface: #1e2021;
+  --bg-elevated: #242526;
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  --bg-active: rgba(57, 148, 188, 0.16);
+  --bg-input: #191a1b;
+  --border-subtle: #2a2b2c;
+  --border-strong: #333536;
+  --fg-primary: #ededed;
+  --fg-secondary: #bfbfbf;
+  --fg-muted: #8c8c8c;
+  --fg-faint: #555555;
+  --editor-bg: #121314;
+  --editor-fg: #bbbebf;
+  --editor-gutter: #858889;
+  --editor-active-line: #242526;
+  --editor-selection: rgba(39, 103, 130, 0.55);
+  --code-block-bg: #121314;
+  --code-block-border: #2a2b2c;
+  --code-block-header: #191a1b;
+  --danger: #f48771;
+  --danger-soft: rgba(244, 135, 113, 0.14);
+  --success: #4ec9b0;
+  --success-soft: rgba(78, 201, 176, 0.14);
+  --warning: #cca700;
+  --warning-soft: rgba(204, 167, 0, 0.14);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-theme='midnight'] {
+  color-scheme: dark;
+  --bg-app: #090e1a;
+  --bg-sidebar: #0d1424;
+  --bg-surface: #111b30;
+  --bg-elevated: #17233d;
+  --bg-hover: rgba(148, 180, 255, 0.06);
+  --bg-active: rgba(148, 180, 255, 0.12);
+  --bg-input: #0b1220;
+  --border-subtle: rgba(148, 175, 230, 0.11);
+  --border-strong: rgba(148, 175, 230, 0.22);
+  --fg-primary: #e4ecfa;
+  --fg-secondary: #b4c3de;
+  --fg-muted: #7688a8;
+  --fg-faint: #4b5c7d;
+  --editor-bg: #0b1120;
+  --editor-fg: #dce6f7;
+  --editor-gutter: #4f6182;
+  --editor-active-line: rgba(148, 180, 255, 0.045);
+  --editor-selection: rgba(96, 165, 250, 0.25);
+  --code-block-bg: #121314;
+  --code-block-border: rgba(148, 175, 230, 0.14);
+  --code-block-header: #191a1b;
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.15);
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.15);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.15);
+  --shadow-lg: 0 20px 50px rgba(3, 7, 18, 0.65);
+  --shadow-sm: 0 4px 16px rgba(3, 7, 18, 0.45);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg-app: #faf9f6;
+  --bg-sidebar: #f2f0eb;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f5f3ee;
+  --bg-hover: rgba(24, 24, 27, 0.045);
+  --bg-active: rgba(24, 24, 27, 0.08);
+  --bg-input: #ffffff;
+  --border-subtle: #e6e3dc;
+  --border-strong: #d0ccc2;
+  --fg-primary: #1a1917;
+  --fg-secondary: #3f3d38;
+  --fg-muted: #6e6a61;
+  --fg-faint: #9e998e;
+  --editor-bg: #fcfbf9;
+  --editor-fg: #1f1e1b;
+  --editor-gutter: #9e998e;
+  --editor-active-line: rgba(24, 24, 27, 0.03);
+  --editor-selection: rgba(59, 130, 246, 0.18);
+  /* Keep code blocks faithfully styled with Dark Modern 2026 */
+  --code-block-bg: #121314;
+  --code-block-border: #2a2b2c;
+  --code-block-header: #191a1b;
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.1);
+  --warning: #d97706;
+  --warning-soft: rgba(217, 119, 6, 0.12);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.12);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+/* Accent presets */
+:root,
+:root[data-accent='indigo'] {
+  --accent: #7c9cff;
+  --accent-hover: #91adff;
+  --accent-soft: rgba(124, 156, 255, 0.14);
+  --accent-fg: #0b1020;
+}
+
+:root[data-accent='ocean'] {
+  --accent: #3994bc;
+  --accent-hover: #48a0c7;
+  --accent-soft: rgba(57, 148, 188, 0.16);
+  --accent-fg: #ffffff;
+}
+
+:root[data-accent='emerald'] {
+  --accent: #34d399;
+  --accent-hover: #4adeab;
+  --accent-soft: rgba(52, 211, 153, 0.14);
+  --accent-fg: #062218;
+}
+
+:root[data-accent='amber'] {
+  --accent: #f59e0b;
+  --accent-hover: #fbbf24;
+  --accent-soft: rgba(245, 158, 11, 0.15);
+  --accent-fg: #1f1402;
+}
+
+:root[data-accent='rose'] {
+  --accent: #fb7185;
+  --accent-hover: #fda4af;
+  --accent-soft: rgba(251, 113, 133, 0.15);
+  --accent-fg: #26070d;
+}
+
+:root[data-accent='violet'] {
+  --accent: #a78bfa;
+  --accent-hover: #c4b5fd;
+  --accent-soft: rgba(167, 139, 250, 0.15);
+  --accent-fg: #130b29;
+}
+
+:root[data-theme='light'][data-accent='indigo'] {
+  --accent: #4f6ef7;
+  --accent-hover: #3e5ce6;
+  --accent-soft: rgba(79, 110, 247, 0.12);
+  --accent-fg: #ffffff;
+}
+
+:root[data-theme='light'][data-accent='emerald'] {
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-soft: rgba(5, 150, 105, 0.12);
+  --accent-fg: #ffffff;
+}
+
+:root[data-theme='light'][data-accent='amber'] {
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-soft: rgba(217, 119, 6, 0.12);
+  --accent-fg: #ffffff;
+}
+
+:root[data-theme='light'][data-accent='rose'] {
+  --accent: #e11d48;
+  --accent-hover: #be123c;
+  --accent-soft: rgba(225, 29, 72, 0.11);
+  --accent-fg: #ffffff;
+}
+
+:root[data-theme='light'][data-accent='violet'] {
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-soft: rgba(124, 58, 237, 0.11);
+  --accent-fg: #ffffff;
+}
+
+:root {
+  --font-ui: 'Inter Variable', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  --font-reading: 'Newsreader Variable', 'IBM Plex Sans Arabic', Georgia, serif;
+  --font-arabic: 'IBM Plex Sans Arabic', sans-serif;
+  --font-code: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
+  --reading-font-size: 16px;
+  --reading-line-height: 1.7;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
