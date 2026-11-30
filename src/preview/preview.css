@@ -3,9 +3,8 @@
   font-size: var(--reading-font-size);
   line-height: var(--reading-line-height);
   color: var(--fg-primary);
+  width: 100%;
   padding: 24px 32px 80px;
-  max-width: 780px;
-  margin: 0 auto;
   word-wrap: break-word;
 }
 
