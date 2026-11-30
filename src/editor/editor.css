@@ -2,6 +2,10 @@
   height: 100%;
 }
 
+.cm-host .cm-scroller {
+  scrollbar-gutter: stable;
+}
+
 .cm-host .cm-dir-line-rtl {
   direction: rtl;
   text-align: right;
