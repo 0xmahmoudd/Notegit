@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../auth/useAuth.js';
 import { CommitDialog } from '../commits/CommitDialog.jsx';
 import { createCommit, deleteCommit, listCommits } from '../commits/commitsApi.js';
@@ -8,7 +8,7 @@ import { CodeMirrorEditor } from '../editor/CodeMirrorEditor.jsx';
 import { MarkdownPreview } from '../preview/MarkdownPreview.jsx';
 import { SettingsModal } from '../settings/SettingsModal.jsx';
 import { useSettings } from '../settings/useSettings.js';
-import { NotesList } from './NotesList.jsx';
+import { CATEGORY_ALL, CATEGORY_UNCATEGORIZED, NotesList } from './NotesList.jsx';
 import { createNote, deleteNote, listNotes, updateNote } from './notesApi.js';
 import { getLocalDraft, useAutosave } from './useAutosave.js';
 import './workspace.css';
@@ -58,6 +58,8 @@ export function NoteWorkspace() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [direction, setDirection] = useState(settings.defaultDirection || 'auto');
+  const [category, setCategory] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState(CATEGORY_ALL);
 
   const [viewMode, setViewMode] = useState(settings.defaultViewMode || 'split');
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
@@ -104,6 +106,7 @@ export function NoteWorkspace() {
         setTitle('');
         setContent('');
         setDirection('auto');
+        setCategory('');
         setCommits([]);
         resetForNote(null, false);
         return;
@@ -114,24 +117,29 @@ export function NoteWorkspace() {
         draft &&
         (draft.title !== note.title ||
           draft.content !== note.content ||
-          draft.direction !== note.direction);
+          draft.direction !== note.direction ||
+          (draft.category ?? note.category ?? '') !== (note.category ?? ''));
 
       setActiveNoteId(note.id);
       if (hasNewerDraft) {
+        const nextCat = draft.category ?? note.category ?? '';
         setTitle(draft.title ?? note.title ?? '');
         setContent(draft.content ?? note.content ?? '');
         setDirection(draft.direction ?? note.direction ?? 'auto');
+        setCategory(nextCat);
         resetForNote(note.id, true);
         scheduleSave({
           noteId: note.id,
           title: draft.title ?? note.title ?? '',
           content: draft.content ?? note.content ?? '',
           direction: draft.direction ?? note.direction ?? 'auto',
+          category: nextCat,
         });
       } else {
         setTitle(note.title ?? '');
         setContent(note.content ?? '');
         setDirection(note.direction ?? 'auto');
+        setCategory(note.category ?? '');
         resetForNote(note.id, false);
       }
     },
@@ -237,10 +245,15 @@ export function NoteWorkspace() {
     setLoadError('');
     try {
       await flushSave();
+      const initialCategory =
+        selectedCategory !== CATEGORY_ALL && selectedCategory !== CATEGORY_UNCATEGORIZED
+          ? selectedCategory
+          : '';
       const created = await createNote({
         title: notes.length === 0 ? 'Getting Started' : '',
         content: notes.length === 0 ? SAMPLE_STARTER : '',
         direction: settings.defaultDirection || 'auto',
+        category: initialCategory,
       });
       setNotes((prev) => [created, ...prev]);
       setCommits([]);
@@ -274,16 +287,24 @@ export function NoteWorkspace() {
     const nextTitle = next.title !== undefined ? next.title : title;
     const nextContent = next.content !== undefined ? next.content : content;
     const nextDirection = next.direction !== undefined ? next.direction : direction;
+    const nextCategory = next.category !== undefined ? next.category : category;
 
     if (next.title !== undefined) setTitle(nextTitle);
     if (next.content !== undefined) setContent(nextContent);
     if (next.direction !== undefined) setDirection(nextDirection);
+    if (next.category !== undefined) {
+      setCategory(nextCategory);
+      setNotes((prev) =>
+        prev.map((n) => (n.id === activeNoteId ? { ...n, category: nextCategory.trim() } : n))
+      );
+    }
 
     scheduleSave({
       noteId: activeNoteId,
       title: nextTitle,
       content: nextContent,
       direction: nextDirection,
+      category: nextCategory,
     });
   };
 
@@ -375,12 +396,13 @@ export function NoteWorkspace() {
           title,
           content,
           direction: nextDir,
+          category,
         });
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeNoteId, content, direction, flushSave, scheduleSave, title, toggleSidebar]);
+  }, [activeNoteId, category, content, direction, flushSave, scheduleSave, title, toggleSidebar]);
 
   const latestCommit = commits[0] || null;
   const isIdenticalToLatestCommit = Boolean(latestCommit && latestCommit.content === content);
@@ -401,11 +423,22 @@ export function NoteWorkspace() {
           ? 'Saved'
           : '';
 
+  const availableCategories = useMemo(() => {
+    const set = new Set();
+    for (const n of notes) {
+      const cat = (n.category || '').trim();
+      if (cat) set.add(cat);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [notes]);
+
   return (
     <div className="workspace">
       <NotesList
         notes={notes}
         activeNoteId={activeNoteId}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
         loading={loadingNotes}
         creating={creating}
         userEmail={user?.email}
@@ -589,6 +622,35 @@ export function NoteWorkspace() {
                 value={title}
                 onChange={(e) => updateField({ title: e.target.value })}
               />
+              <div className="note-category-field">
+                <Icon name="tag" size={13} className="note-category-icon" />
+                <input
+                  type="text"
+                  list="note-category-options"
+                  className="note-category-input"
+                  placeholder="Add category…"
+                  aria-label="Note category"
+                  dir="auto"
+                  value={category}
+                  onChange={(e) => updateField({ category: e.target.value })}
+                />
+                {category && (
+                  <button
+                    type="button"
+                    className="note-category-clear"
+                    onClick={() => updateField({ category: '' })}
+                    aria-label="Clear category"
+                    title="Clear category"
+                  >
+                    <Icon name="close" size={12} />
+                  </button>
+                )}
+                <datalist id="note-category-options">
+                  {availableCategories.map((cat) => (
+                    <option key={cat} value={cat} />
+                  ))}
+                </datalist>
+              </div>
             </div>
 
             <div className="editor-body">

@@ -2,7 +2,7 @@ let renderQueue = Promise.resolve();
 let mermaidCounter = 0;
 
 function getMermaidThemeConfig(appTheme) {
-  if (appTheme === 'light') {
+  if (appTheme === 'light' || appTheme === 'sepia') {
     return {
       theme: 'default',
       themeVariables: {

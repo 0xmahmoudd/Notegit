@@ -10,7 +10,15 @@ export const THEMES = [
     description: 'VS Code Dark Modern 2026 palette',
   },
   { id: 'midnight', label: 'Midnight', description: 'Blue-tinted nocturnal slate' },
-  { id: 'light', label: 'Light', description: 'Warm paper light mode' },
+  { id: 'nord', label: 'Nord', description: 'Arctic frost blue-gray dark' },
+  { id: 'dracula', label: 'Dracula', description: 'Vibrant violet & slate dark' },
+  { id: 'tokyo-night', label: 'Tokyo Night', description: 'Indigo night neon-soft palette' },
+  { id: 'catppuccin-mocha', label: 'Catppuccin Mocha', description: 'Cozy pastel dark charcoal' },
+  { id: 'gruvbox-dark', label: 'Gruvbox Dark', description: 'Warm retro earthy tones' },
+  { id: 'solarized-dark', label: 'Solarized Dark', description: 'Classic precision teal slate' },
+  { id: 'everforest', label: 'Everforest', description: 'Calm forest green-gray' },
+  { id: 'sepia', label: 'Warm Sepia', description: 'Soft paper-tinted reading light' },
+  { id: 'light', label: 'Light', description: 'Crisp warm paper light mode' },
 ];
 
 export const ACCENTS = [

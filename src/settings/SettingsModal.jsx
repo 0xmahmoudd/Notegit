@@ -8,6 +8,14 @@ const THEME_SWATCHES = {
   antigravity: ['#0c0d10', '#16181f', '#eceef3'],
   'dark-modern-2026': ['#121314', '#191a1b', '#3994bc'],
   midnight: ['#090e1a', '#111b30', '#dce6f7'],
+  nord: ['#2e3440', '#3b4252', '#88c0d0'],
+  dracula: ['#282a36', '#383b4d', '#bd93f9'],
+  'tokyo-night': ['#1a1b26', '#24283b', '#7aa2f7'],
+  'catppuccin-mocha': ['#1e1e2e', '#313244', '#89b4fa'],
+  'gruvbox-dark': ['#1d2021', '#32302f', '#fabd2f'],
+  'solarized-dark': ['#002b36', '#073642', '#268bd2'],
+  everforest: ['#272e33', '#2e383c', '#a7c080'],
+  sepia: ['#f4ecd8', '#fbf6ea', '#8b3a1b'],
   light: ['#faf9f6', '#ffffff', '#1a1917'],
 };
 

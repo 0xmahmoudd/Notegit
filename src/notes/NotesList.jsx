@@ -3,9 +3,14 @@ import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { Icon } from '../components/Icons.jsx';
 import { formatRelativeTime } from './dateUtils.js';
 
+export const CATEGORY_ALL = '__all__';
+export const CATEGORY_UNCATEGORIZED = '__uncategorized__';
+
 export function NotesList({
   notes,
   activeNoteId,
+  selectedCategory = CATEGORY_ALL,
+  onSelectCategory,
   loading,
   creating,
   userEmail,
@@ -21,14 +26,60 @@ export function NotesList({
   const [query, setQuery] = useState('');
   const [noteToDelete, setNoteToDelete] = useState(null);
 
+  const categorySummary = useMemo(() => {
+    const counts = new Map();
+    let uncategorizedCount = 0;
+
+    for (const n of notes) {
+      const cat = (n.category || '').trim();
+      if (!cat) {
+        uncategorizedCount += 1;
+      } else {
+        counts.set(cat, (counts.get(cat) || 0) + 1);
+      }
+    }
+
+    const items = Array.from(counts.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, count]) => ({ id: name, label: name, count }));
+
+    return { items, uncategorizedCount };
+  }, [notes]);
+
+  const effectiveSelectedCategory = useMemo(() => {
+    if (selectedCategory === CATEGORY_ALL) return CATEGORY_ALL;
+    if (selectedCategory === CATEGORY_UNCATEGORIZED) {
+      return categorySummary.uncategorizedCount > 0 ? CATEGORY_UNCATEGORIZED : CATEGORY_ALL;
+    }
+    return categorySummary.items.some((c) => c.id === selectedCategory)
+      ? selectedCategory
+      : CATEGORY_ALL;
+  }, [categorySummary, selectedCategory]);
+
   const filteredNotes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return notes;
-    return notes.filter(
-      (n) =>
-        (n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q)
-    );
-  }, [notes, query]);
+    return notes.filter((n) => {
+      const cat = (n.category || '').trim();
+      if (effectiveSelectedCategory === CATEGORY_UNCATEGORIZED && cat) return false;
+      if (
+        effectiveSelectedCategory !== CATEGORY_ALL &&
+        effectiveSelectedCategory !== CATEGORY_UNCATEGORIZED &&
+        cat !== effectiveSelectedCategory
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        (n.title || '').toLowerCase().includes(q) ||
+        (n.content || '').toLowerCase().includes(q) ||
+        cat.toLowerCase().includes(q)
+      );
+    });
+  }, [effectiveSelectedCategory, notes, query]);
+
+  const showCategoryBar =
+    categorySummary.items.length > 0 ||
+    (categorySummary.uncategorizedCount > 0 && categorySummary.items.length > 0);
 
   return (
     <>
@@ -73,23 +124,68 @@ export function NotesList({
             type="search"
             className="sidebar-search-input"
             placeholder="Search notes…"
-            aria-label="Search notes by title or content"
+            aria-label="Search notes by title, content, or category"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
+
+        {showCategoryBar && (
+          <div className="sidebar-categories" role="tablist" aria-label="Filter by category">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveSelectedCategory === CATEGORY_ALL}
+              className={`category-pill ${effectiveSelectedCategory === CATEGORY_ALL ? 'active' : ''}`}
+              onClick={() => onSelectCategory?.(CATEGORY_ALL)}
+            >
+              <span>All</span>
+              <span className="category-pill-count">{notes.length}</span>
+            </button>
+            {categorySummary.items.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={effectiveSelectedCategory === cat.id}
+                className={`category-pill ${effectiveSelectedCategory === cat.id ? 'active' : ''}`}
+                onClick={() => onSelectCategory?.(cat.id)}
+              >
+                <span dir="auto">{cat.label}</span>
+                <span className="category-pill-count">{cat.count}</span>
+              </button>
+            ))}
+            {categorySummary.uncategorizedCount > 0 && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={effectiveSelectedCategory === CATEGORY_UNCATEGORIZED}
+                className={`category-pill ${
+                  effectiveSelectedCategory === CATEGORY_UNCATEGORIZED ? 'active' : ''
+                }`}
+                onClick={() => onSelectCategory?.(CATEGORY_UNCATEGORIZED)}
+              >
+                <span>Uncategorized</span>
+                <span className="category-pill-count">{categorySummary.uncategorizedCount}</span>
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="sidebar-list" role="list">
           {loading ? (
             <div className="sidebar-empty">Loading notes…</div>
           ) : filteredNotes.length === 0 ? (
             <div className="sidebar-empty">
-              {query.trim() ? 'No matching notes.' : 'No notes yet. Create one to begin.'}
+              {query.trim() || effectiveSelectedCategory !== CATEGORY_ALL
+                ? 'No matching notes.'
+                : 'No notes yet. Create one to begin.'}
             </div>
           ) : (
             filteredNotes.map((note) => {
               const isActive = note.id === activeNoteId;
               const displayTitle = note.title?.trim() || 'Untitled note';
+              const noteCategory = (note.category || '').trim();
               return (
                 <div
                   key={note.id}
@@ -108,7 +204,16 @@ export function NotesList({
                     <span className="sidebar-item-title" dir="auto">
                       {displayTitle}
                     </span>
-                    <span className="sidebar-item-meta">{formatRelativeTime(note.updated_at)}</span>
+                    <span className="sidebar-item-meta-row">
+                      <span className="sidebar-item-meta">
+                        {formatRelativeTime(note.updated_at)}
+                      </span>
+                      {noteCategory && effectiveSelectedCategory === CATEGORY_ALL && (
+                        <span className="sidebar-item-category" dir="auto">
+                          {noteCategory}
+                        </span>
+                      )}
+                    </span>
                   </button>
                   <button
                     type="button"

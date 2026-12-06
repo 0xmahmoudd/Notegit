@@ -77,6 +77,7 @@ export function useAutosave({ noteId, onSaved }) {
           title: snapshot.title,
           content: snapshot.content,
           direction: snapshot.direction,
+          category: snapshot.category,
         });
         lastUpdated = updated;
         retryAttemptRef.current = 0;
@@ -88,7 +89,8 @@ export function useAutosave({ noteId, onSaved }) {
           current.noteId === snapshot.noteId &&
           current.title === snapshot.title &&
           current.content === snapshot.content &&
-          current.direction === snapshot.direction;
+          current.direction === snapshot.direction &&
+          current.category === snapshot.category;
 
         if (isSame) {
           pendingRef.current = null;
@@ -124,6 +126,7 @@ export function useAutosave({ noteId, onSaved }) {
         title: patch.title,
         content: patch.content,
         direction: patch.direction,
+        category: patch.category,
         savedAt: Date.now(),
       });
 

@@ -7,6 +7,7 @@ create table notes (
   title text not null default '',
   content text not null default '',
   direction text not null default 'auto' check (direction in ('auto','rtl','ltr')),
+  category text not null default '',
   updated_at timestamptz not null default now()
 );
 
@@ -20,6 +21,7 @@ create table note_commits (
 );
 
 create index on notes (user_id, updated_at desc);
+create index on notes (user_id, category, updated_at desc);
 create index on note_commits (note_id, created_at desc);
 create index on note_commits (user_id);
 
