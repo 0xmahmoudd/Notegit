@@ -157,6 +157,27 @@
   text-underline-offset: 3px;
 }
 
+.markdown-preview .preview-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1em 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.markdown-preview .preview-image-uploading {
+  display: inline-block;
+  margin: 0.5em 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  color: var(--fg-muted);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+
 .markdown-preview .inline-code {
   display: inline-block;
   direction: ltr;

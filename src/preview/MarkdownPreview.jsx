@@ -61,6 +61,12 @@ export function MarkdownPreview({ content, direction = 'auto' }) {
                 {children}
               </a>
             ),
+            img: ({ src, alt }) => {
+              if (!src || src === 'uploading') {
+                return <span className="preview-image-uploading">{alt || 'Uploading image…'}</span>;
+              }
+              return <img src={src} alt={alt || ''} loading="lazy" className="preview-image" />;
+            },
             pre: ({ children }) => <>{children}</>,
             code: ({ className, children, node: _node, ...props }) => {
               const match = /language-([^\s]+)/.exec(className || '');

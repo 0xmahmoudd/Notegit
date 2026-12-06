@@ -34,7 +34,8 @@ A multi-user Markdown notes web app built with **React + Vite** and **Supabase (
 ### 2. Run the database schema
 1. Open the **SQL Editor** in your Supabase dashboard.
 2. Paste the contents of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**.
-3. Verify in **Table Editor** / **Authentication → Policies** that both `notes` and `note_commits` have **Row Level Security (RLS) enabled** with the `"own notes"` and `"own commits"` policies active, and that the `notes_set_updated_at` trigger is created.
+3. If you are upgrading an earlier database, also run [`supabase/migrations/002_add_categories.sql`](supabase/migrations/002_add_categories.sql) (for note categories) and [`supabase/migrations/003_note_images_storage.sql`](supabase/migrations/003_note_images_storage.sql) (for the `note-images` Storage bucket and its RLS policies; for a fresh project, run `003_note_images_storage.sql` as well to enable image uploads).
+4. Verify in **Table Editor** / **Authentication → Policies** that both `notes` and `note_commits` have **Row Level Security (RLS) enabled** with the `"own notes"` and `"own commits"` policies active, and that the `notes_set_updated_at` trigger is created.
 
 ### 3. Configure environment variables
 ```bash

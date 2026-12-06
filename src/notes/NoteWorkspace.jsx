@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth/useAuth.js';
 import { CommitDialog } from '../commits/CommitDialog.jsx';
 import { createCommit, deleteCommit, listCommits } from '../commits/commitsApi.js';
@@ -9,6 +9,7 @@ import { MarkdownPreview } from '../preview/MarkdownPreview.jsx';
 import { SettingsModal } from '../settings/SettingsModal.jsx';
 import { useSettings } from '../settings/useSettings.js';
 import { CATEGORY_ALL, CATEGORY_UNCATEGORIZED, NotesList } from './NotesList.jsx';
+import { uploadNoteImage } from './imagesApi.js';
 import { createNote, deleteNote, listNotes, updateNote } from './notesApi.js';
 import { getLocalDraft, useAutosave } from './useAutosave.js';
 import './workspace.css';
@@ -72,6 +73,9 @@ export function NoteWorkspace() {
     }
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [uploadingCount, setUploadingCount] = useState(0);
+  const editorRef = useRef(null);
+  const imageInputRef = useRef(null);
 
   // Commits & history state
   const [commits, setCommits] = useState([]);
@@ -306,6 +310,63 @@ export function NoteWorkspace() {
       direction: nextDirection,
       category: nextCategory,
     });
+  };
+
+  const handleImageFiles = async (files) => {
+    if (!activeNoteId || !user?.id || !files?.length) return;
+
+    setLoadError('');
+    for (const file of files) {
+      const tokenId = Math.random().toString(36).slice(2, 8);
+      const placeholder = `![Uploading image (${tokenId})…](uploading)`;
+      const snippet = `\n${placeholder}\n`;
+
+      const inserted = editorRef.current?.insertAtCursor(snippet);
+      if (!inserted) {
+        updateField({ content: `${content}${snippet}` });
+      }
+
+      setUploadingCount((c) => c + 1);
+      try {
+        const result = await uploadNoteImage({
+          file,
+          userId: user.id,
+          noteId: activeNoteId,
+        });
+        const replaced = editorRef.current?.replaceText(placeholder, result.markdown);
+        if (!replaced) {
+          setContent((prev) => {
+            const next = prev.replace(placeholder, result.markdown);
+            scheduleSave({
+              noteId: activeNoteId,
+              title,
+              content: next,
+              direction,
+              category,
+            });
+            return next;
+          });
+        }
+      } catch (err) {
+        const removed = editorRef.current?.replaceText(snippet, '');
+        if (!removed) {
+          setContent((prev) => {
+            const next = prev.replace(snippet, '').replace(placeholder, '');
+            scheduleSave({
+              noteId: activeNoteId,
+              title,
+              content: next,
+              direction,
+              category,
+            });
+            return next;
+          });
+        }
+        setLoadError(err?.message || 'Failed to upload image.');
+      } finally {
+        setUploadingCount((c) => Math.max(0, c - 1));
+      }
+    }
   };
 
   const handleCreateCommit = async (message) => {
@@ -548,6 +609,31 @@ export function NoteWorkspace() {
             )}
             {activeNoteId && (
               <>
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => {
+                    const selected = Array.from(e.target.files || []);
+                    e.target.value = '';
+                    if (selected.length > 0) handleImageFiles(selected);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => imageInputRef.current?.click()}
+                  disabled={uploadingCount > 0}
+                  title="Upload image (or paste / drag & drop in editor)"
+                  aria-label="Upload image"
+                >
+                  <Icon name="image" size={15} />
+                  <span className="btn-label-hide-sm">
+                    {uploadingCount > 0 ? 'Uploading…' : 'Image'}
+                  </span>
+                </button>
                 <button
                   type="button"
                   className="btn btn-ghost"
@@ -658,9 +744,11 @@ export function NoteWorkspace() {
                 {showEditor && (
                   <section className="pane-editor" aria-label="Markdown editor">
                     <CodeMirrorEditor
+                      ref={editorRef}
                       value={content}
                       direction={direction}
                       onChange={(nextContent) => updateField({ content: nextContent })}
+                      onImageFiles={handleImageFiles}
                     />
                   </section>
                 )}

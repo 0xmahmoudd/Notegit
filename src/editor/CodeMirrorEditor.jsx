@@ -11,7 +11,8 @@ import {
   placeholder as cmPlaceholder,
 } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
-import { useEffect, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { isSupportedImageFile } from '../notes/imagesApi.js';
 import { createDirectionExtension, directionCompartment } from './directionPlugin.js';
 import './editor.css';
 
@@ -90,16 +91,40 @@ const editorBaseTheme = EditorView.theme({
   },
 });
 
-export function CodeMirrorEditor({
-  value,
-  direction = 'auto',
-  onChange,
-  readOnly = false,
-  placeholder = 'Write your note in Markdown…',
-}) {
+function extractImageFiles(dataTransfer) {
+  if (!dataTransfer) return [];
+  const files = [];
+  if (dataTransfer.files?.length) {
+    for (const f of dataTransfer.files) {
+      if (isSupportedImageFile(f)) files.push(f);
+    }
+  } else if (dataTransfer.items?.length) {
+    for (const item of dataTransfer.items) {
+      if (item.kind === 'file') {
+        const f = item.getAsFile();
+        if (isSupportedImageFile(f)) files.push(f);
+      }
+    }
+  }
+  return files;
+}
+
+export const CodeMirrorEditor = forwardRef(function CodeMirrorEditor(
+  {
+    value,
+    direction = 'auto',
+    onChange,
+    onImageFiles,
+    readOnly = false,
+    placeholder = 'Write your note in Markdown…',
+  },
+  ref
+) {
   const containerRef = useRef(null);
   const viewRef = useRef(null);
   const onChangeRef = useRef(onChange);
+  const onImageFilesRef = useRef(onImageFiles);
+  const readOnlyRef = useRef(readOnly);
   const readOnlyCompartmentRef = useRef(new Compartment());
   const placeholderCompartmentRef = useRef(new Compartment());
   const suppressChangeRef = useRef(false);
@@ -107,6 +132,43 @@ export function CodeMirrorEditor({
   useEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
+
+  useEffect(() => {
+    onImageFilesRef.current = onImageFiles;
+  }, [onImageFiles]);
+
+  useEffect(() => {
+    readOnlyRef.current = readOnly;
+  }, [readOnly]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      insertAtCursor(text) {
+        const view = viewRef.current;
+        if (!view || readOnlyRef.current) return false;
+        const { from, to } = view.state.selection.main;
+        view.dispatch({
+          changes: { from, to, insert: text },
+          selection: { anchor: from + text.length },
+        });
+        view.focus();
+        return true;
+      },
+      replaceText(target, replacement) {
+        const view = viewRef.current;
+        if (!view) return false;
+        const docStr = view.state.doc.toString();
+        const idx = docStr.indexOf(target);
+        if (idx === -1) return false;
+        view.dispatch({
+          changes: { from: idx, to: idx + target.length, insert: replacement },
+        });
+        return true;
+      },
+    }),
+    []
+  );
 
   useEffect(() => {
     const parent = containerRef.current;
@@ -130,6 +192,28 @@ export function CodeMirrorEditor({
         readOnlyComp.of(EditorState.readOnly.of(readOnly)),
         placeholderComp.of(cmPlaceholder(placeholder)),
         directionCompartment.of(createDirectionExtension(direction)),
+        EditorView.domEventHandlers({
+          paste(event) {
+            if (readOnlyRef.current || !onImageFilesRef.current) return false;
+            const images = extractImageFiles(event.clipboardData);
+            if (images.length === 0) return false;
+            event.preventDefault();
+            onImageFilesRef.current(images);
+            return true;
+          },
+          drop(event, view) {
+            if (readOnlyRef.current || !onImageFilesRef.current) return false;
+            const images = extractImageFiles(event.dataTransfer);
+            if (images.length === 0) return false;
+            event.preventDefault();
+            const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+            if (pos != null) {
+              view.dispatch({ selection: { anchor: pos } });
+            }
+            onImageFilesRef.current(images);
+            return true;
+          },
+        }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged && !suppressChangeRef.current) {
             onChangeRef.current?.(update.state.doc.toString());
@@ -188,4 +272,4 @@ export function CodeMirrorEditor({
   }, [placeholder]);
 
   return <div ref={containerRef} className="cm-host" />;
-}
+});
