@@ -1,16 +1,23 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Icon } from '../components/Icons.jsx';
 import { useSettings } from '../settings/useSettings.js';
-import { renderMermaidDiagram } from './mermaidRenderer.js';
+import { getCachedMermaidDiagram, renderMermaidDiagram } from './mermaidRenderer.js';
 
-export function MermaidBlock({ code }) {
+export const MermaidBlock = memo(function MermaidBlock({ code }) {
   const { settings } = useSettings();
-  const [svg, setSvg] = useState('');
+  const [svg, setSvg] = useState(() => getCachedMermaidDiagram(code, settings.theme));
   const [error, setError] = useState('');
   const [showSource, setShowSource] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    const cached = getCachedMermaidDiagram(code, settings.theme);
+    if (cached) {
+      setSvg(cached);
+      setError('');
+      return undefined;
+    }
+
     let active = true;
     renderMermaidDiagram(code, settings.theme)
       .then((renderedSvg) => {
@@ -89,4 +96,4 @@ export function MermaidBlock({ code }) {
       )}
     </div>
   );
-}
+});

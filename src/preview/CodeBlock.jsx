@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Icon } from '../components/Icons.jsx';
-import { highlightCodeLines } from './shikiHighlighter.js';
+import { getCachedHighlightLines, highlightCodeLines } from './shikiHighlighter.js';
 
 function tokenStyleFromBitmask(color, fontStyle = 0) {
   const style = {};
@@ -11,11 +11,17 @@ function tokenStyleFromBitmask(color, fontStyle = 0) {
   return style;
 }
 
-export function CodeBlock({ language, code }) {
+export const CodeBlock = memo(function CodeBlock({ language, code }) {
   const [copied, setCopied] = useState(false);
-  const [lines, setLines] = useState(null);
+  const [lines, setLines] = useState(() => getCachedHighlightLines(code, language));
 
   useEffect(() => {
+    const cached = getCachedHighlightLines(code, language);
+    if (cached) {
+      setLines(cached);
+      return undefined;
+    }
+
     let active = true;
     highlightCodeLines(code, language)
       .then((tokens) => {
@@ -73,4 +79,4 @@ export function CodeBlock({ language, code }) {
       </pre>
     </div>
   );
-}
+});

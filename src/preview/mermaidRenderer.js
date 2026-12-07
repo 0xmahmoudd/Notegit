@@ -1,5 +1,15 @@
 let renderQueue = Promise.resolve();
 let mermaidCounter = 0;
+const svgCache = new Map();
+const MAX_CACHE_ENTRIES = 80;
+
+function makeCacheKey(code, appTheme) {
+  return `${appTheme}\0${code}`;
+}
+
+export function getCachedMermaidDiagram(code, appTheme = 'antigravity') {
+  return svgCache.get(makeCacheKey(code, appTheme)) || '';
+}
 
 function getMermaidThemeConfig(appTheme) {
   if (appTheme === 'light' || appTheme === 'sepia') {
@@ -32,7 +42,16 @@ function getMermaidThemeConfig(appTheme) {
  * never race on global mermaid.initialize() configuration.
  */
 export function renderMermaidDiagram(code, appTheme = 'antigravity') {
+  const key = makeCacheKey(code, appTheme);
+  const cached = svgCache.get(key);
+  if (cached) {
+    return Promise.resolve(cached);
+  }
+
   const job = renderQueue.then(async () => {
+    const again = svgCache.get(key);
+    if (again) return again;
+
     const { default: mermaid } = await import('mermaid');
     const themeConfig = getMermaidThemeConfig(appTheme);
 
@@ -46,6 +65,10 @@ export function renderMermaidDiagram(code, appTheme = 'antigravity') {
     mermaidCounter += 1;
     const renderId = `mermaid-diagram-${mermaidCounter}`;
     const { svg } = await mermaid.render(renderId, code);
+    if (svgCache.size >= MAX_CACHE_ENTRIES) {
+      svgCache.delete(svgCache.keys().next().value);
+    }
+    svgCache.set(key, svg);
     return svg;
   });
 

@@ -48,6 +48,18 @@ const CANONICAL_LANG = {
 let highlighterPromise = null;
 const loadedLangs = new Set();
 const pendingLangLoads = new Map();
+const tokenCache = new Map();
+const MAX_CACHE_ENTRIES = 150;
+
+function makeTokenCacheKey(code, rawLang) {
+  const normalized = (rawLang || '').trim().toLowerCase();
+  const lang = CANONICAL_LANG[normalized] || normalized;
+  return `${lang}\0${code}`;
+}
+
+export function getCachedHighlightLines(code, rawLang) {
+  return tokenCache.get(makeTokenCacheKey(code, rawLang)) || null;
+}
 
 async function getHighlighter() {
   if (!highlighterPromise) {
@@ -67,6 +79,12 @@ async function getHighlighter() {
 }
 
 export async function highlightCodeLines(code, rawLang) {
+  const cacheKey = makeTokenCacheKey(code, rawLang);
+  const cached = tokenCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   const normalized = (rawLang || '').trim().toLowerCase();
   const loader = LANGUAGE_LOADERS[normalized];
   if (!loader) {
@@ -100,6 +118,11 @@ export async function highlightCodeLines(code, rawLang) {
     lang: activeLang,
     theme: darkModern2026.name,
   });
+
+  if (tokenCache.size >= MAX_CACHE_ENTRIES) {
+    tokenCache.delete(tokenCache.keys().next().value);
+  }
+  tokenCache.set(cacheKey, tokens);
 
   return tokens;
 }

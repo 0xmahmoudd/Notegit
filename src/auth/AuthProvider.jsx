@@ -1,6 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
 import { AuthContext } from './useAuth.js';
+
+function isSameSession(prev, next) {
+  if (prev === next) return true;
+  if (!prev || !next) return false;
+  return (
+    prev.access_token === next.access_token &&
+    prev.refresh_token === next.refresh_token &&
+    prev.expires_at === next.expires_at &&
+    prev.user?.id === next.user?.id
+  );
+}
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
@@ -15,7 +26,8 @@ export function AuthProvider({ children }) {
       .getSession()
       .then(({ data }) => {
         if (!active) return;
-        setSession(data?.session ?? null);
+        const nextSession = data?.session ?? null;
+        setSession((prev) => (isSameSession(prev, nextSession) ? prev : nextSession));
         setLoading(false);
       })
       .catch(() => {
@@ -27,7 +39,8 @@ export function AuthProvider({ children }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
-      setSession(nextSession);
+      // Supabase re-emits SIGNED_IN on browser tab focus/visibilitychange; skip redundant updates
+      setSession((prev) => (isSameSession(prev, nextSession) ? prev : nextSession));
       setLoading(false);
     });
 
@@ -37,22 +50,21 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
-  };
+  }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        session,
-        user: session?.user ?? null,
-        loading,
-        signOut,
-        isConfigured: isSupabaseConfigured,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({
+      session,
+      user: session?.user ?? null,
+      loading,
+      signOut,
+      isConfigured: isSupabaseConfigured,
+    }),
+    [loading, session, signOut]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
