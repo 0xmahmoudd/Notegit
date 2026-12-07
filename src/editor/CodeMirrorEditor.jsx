@@ -186,13 +186,16 @@ export const CodeMirrorEditor = forwardRef(function CodeMirrorEditor(
         ) {
           return {
             line: cursorLine,
-            offsetInView: Math.max(12, cursorCoords.top - scrollerRect.top),
+            offsetInView: Math.max(
+              12,
+              Math.min(scrollerRect.height - 40, cursorCoords.top - scrollerRect.top)
+            ),
             ratio,
             totalLines: doc.lines,
           };
         }
 
-        const topBlock = view.lineBlockAtHeight(scroller.scrollTop + 16);
+        const topBlock = view.lineBlockAtHeight(scrollerRect.top + 16 - view.documentTop);
         const topLine = doc.lineAt(topBlock.from).number;
         const topCoords = view.coordsAtPos(topBlock.from);
         const offsetInView = topCoords ? Math.max(0, topCoords.top - scrollerRect.top) : 16;

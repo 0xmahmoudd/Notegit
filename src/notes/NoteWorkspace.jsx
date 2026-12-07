@@ -642,9 +642,9 @@ export function NoteWorkspace() {
       const nextShowEditor = nextMode === 'edit' || nextMode === 'split';
       const nextShowPreview = nextMode === 'preview' || nextMode === 'split';
 
-      if (!showPreview && nextShowPreview && showEditor) {
+      if (showEditor && (nextMode === 'preview' || (!showPreview && nextShowPreview))) {
         pendingPreviewAnchorRef.current = editorRef.current?.getAnchorPosition() || null;
-      } else if (!showEditor && nextShowEditor && showPreview) {
+      } else if (showPreview && (nextMode === 'edit' || (!showEditor && nextShowEditor))) {
         pendingEditorAnchorRef.current = getPreviewAnchor();
       }
       setter(nextMode);
@@ -654,13 +654,17 @@ export function NoteWorkspace() {
 
   useEffect(() => {
     if (!activeNoteId) return;
+    let rafId = null;
+    let timerId = null;
+
     if (showPreview && pendingPreviewAnchorRef.current) {
-      const anchor = pendingPreviewAnchorRef.current;
-      pendingPreviewAnchorRef.current = null;
-      requestAnimationFrame(() => {
+      rafId = requestAnimationFrame(() => {
+        const anchor = pendingPreviewAnchorRef.current;
+        if (!anchor) return;
+        pendingPreviewAnchorRef.current = null;
         scrollPreviewToAnchor(anchor);
         // Re-align shortly after in case async highlighters/diagrams adjusted layout
-        setTimeout(() => scrollPreviewToAnchor(anchor), 120);
+        timerId = setTimeout(() => scrollPreviewToAnchor(anchor), 120);
       });
     }
     if (showEditor) {
@@ -669,9 +673,14 @@ export function NoteWorkspace() {
         pendingEditorAnchorRef.current = null;
         editorRef.current?.scrollToLine(anchor.line, anchor.offsetInView);
       } else {
-        requestAnimationFrame(() => editorRef.current?.refreshLayout());
+        rafId = requestAnimationFrame(() => editorRef.current?.refreshLayout());
       }
     }
+
+    return () => {
+      if (rafId != null) cancelAnimationFrame(rafId);
+      if (timerId != null) clearTimeout(timerId);
+    };
   }, [activeNoteId, effectiveMode, scrollPreviewToAnchor, showEditor, showPreview]);
 
   const openTabs = useMemo(() => {

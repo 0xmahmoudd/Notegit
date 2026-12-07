@@ -141,11 +141,12 @@ function createLineDirectionPlugin(mode) {
 export const directionCompartment = new Compartment();
 
 export function createDirectionExtension(mode = 'auto') {
-  const baseDir = mode === 'rtl' ? 'rtl' : 'ltr';
+  // Keep contentDOM dir="ltr" so CodeMirror's getBase() matches the right-side scrollbar
+  // while perLineTextDirection reads each line's own dir="rtl" / dir="ltr" accurately.
   return [
     EditorView.perLineTextDirection.of(true),
     EditorView.contentAttributes.of({
-      dir: baseDir,
+      dir: 'ltr',
       class: `cm-content-dir-${mode}`,
     }),
     createLineDirectionPlugin(mode),
