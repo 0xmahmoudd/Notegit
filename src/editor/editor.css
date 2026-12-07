@@ -8,12 +8,14 @@
 
 .cm-host .cm-line {
   font-variant-ligatures: none;
+  cursor: text;
 }
 
 .cm-host .cm-editor .cm-cursor,
 .cm-host .cm-editor .cm-dropCursor {
   border-left: 2px solid var(--editor-cursor);
   border-right-color: var(--editor-cursor);
+  margin-left: -1px;
 }
 
 .cm-host .cm-editor .cm-selectionLayer .cm-selectionBackground,

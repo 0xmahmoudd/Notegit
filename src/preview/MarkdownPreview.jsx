@@ -4,6 +4,10 @@ import { CodeBlock } from './CodeBlock.jsx';
 import { MermaidBlock } from './MermaidBlock.jsx';
 import './preview.css';
 
+function lineAttr(node) {
+  return node?.position?.start?.line ?? undefined;
+}
+
 export function MarkdownPreview({ content, direction = 'auto' }) {
   const blockDir = direction === 'rtl' ? 'rtl' : direction === 'ltr' ? 'ltr' : 'auto';
 
@@ -18,31 +22,68 @@ export function MarkdownPreview({ content, direction = 'auto' }) {
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
-            p: ({ children }) => <p dir={blockDir}>{children}</p>,
-            h1: ({ children }) => <h1 dir={blockDir}>{children}</h1>,
-            h2: ({ children }) => <h2 dir={blockDir}>{children}</h2>,
-            h3: ({ children }) => <h3 dir={blockDir}>{children}</h3>,
-            h4: ({ children }) => <h4 dir={blockDir}>{children}</h4>,
-            h5: ({ children }) => <h5 dir={blockDir}>{children}</h5>,
-            h6: ({ children }) => <h6 dir={blockDir}>{children}</h6>,
-            ul: ({ children, className }) => (
-              <ul className={className} dir={blockDir}>
+            p: ({ node, children }) => (
+              <p dir={blockDir} data-source-line={lineAttr(node)}>
+                {children}
+              </p>
+            ),
+            h1: ({ node, children }) => (
+              <h1 dir={blockDir} data-source-line={lineAttr(node)}>
+                {children}
+              </h1>
+            ),
+            h2: ({ node, children }) => (
+              <h2 dir={blockDir} data-source-line={lineAttr(node)}>
+                {children}
+              </h2>
+            ),
+            h3: ({ node, children }) => (
+              <h3 dir={blockDir} data-source-line={lineAttr(node)}>
+                {children}
+              </h3>
+            ),
+            h4: ({ node, children }) => (
+              <h4 dir={blockDir} data-source-line={lineAttr(node)}>
+                {children}
+              </h4>
+            ),
+            h5: ({ node, children }) => (
+              <h5 dir={blockDir} data-source-line={lineAttr(node)}>
+                {children}
+              </h5>
+            ),
+            h6: ({ node, children }) => (
+              <h6 dir={blockDir} data-source-line={lineAttr(node)}>
+                {children}
+              </h6>
+            ),
+            ul: ({ node, children, className }) => (
+              <ul className={className} dir={blockDir} data-source-line={lineAttr(node)}>
                 {children}
               </ul>
             ),
-            ol: ({ children, className }) => (
-              <ol className={className} dir={blockDir}>
+            ol: ({ node, children, className }) => (
+              <ol className={className} dir={blockDir} data-source-line={lineAttr(node)}>
                 {children}
               </ol>
             ),
-            li: ({ children, className }) => (
-              <li className={className} dir={blockDir}>
+            li: ({ node, children, className }) => (
+              <li className={className} dir={blockDir} data-source-line={lineAttr(node)}>
                 {children}
               </li>
             ),
-            blockquote: ({ children }) => <blockquote dir={blockDir}>{children}</blockquote>,
-            table: ({ children }) => (
-              <div className="table-scroll" dir={direction === 'rtl' ? 'rtl' : 'ltr'}>
+            blockquote: ({ node, children }) => (
+              <blockquote dir={blockDir} data-source-line={lineAttr(node)}>
+                {children}
+              </blockquote>
+            ),
+            hr: ({ node }) => <hr data-source-line={lineAttr(node)} />,
+            table: ({ node, children }) => (
+              <div
+                className="table-scroll"
+                dir={direction === 'rtl' ? 'rtl' : 'ltr'}
+                data-source-line={lineAttr(node)}
+              >
                 <table dir={blockDir}>{children}</table>
               </div>
             ),
@@ -67,7 +108,11 @@ export function MarkdownPreview({ content, direction = 'auto' }) {
               }
               return <img src={src} alt={alt || ''} loading="lazy" className="preview-image" />;
             },
-            pre: ({ children }) => <>{children}</>,
+            pre: ({ node, children }) => (
+              <div className="preview-block-anchor" data-source-line={lineAttr(node)}>
+                {children}
+              </div>
+            ),
             code: ({ className, children, node: _node, ...props }) => {
               const match = /language-([^\s]+)/.exec(className || '');
               const text = String(children ?? '').replace(/\n$/, '');

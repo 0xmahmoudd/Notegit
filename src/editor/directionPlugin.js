@@ -1,6 +1,6 @@
 import { syntaxTree } from '@codemirror/language';
 import { Compartment } from '@codemirror/state';
-import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
+import { Decoration, Direction, EditorView, ViewPlugin } from '@codemirror/view';
 
 const fencedLineDeco = Decoration.line({
   attributes: { dir: 'ltr', class: 'cm-fenced-code-line' },
@@ -20,7 +20,20 @@ const autoLineDeco = Decoration.line({
 
 const inlineCodeDeco = Decoration.mark({
   attributes: { dir: 'ltr', class: 'cm-inline-code-span' },
+  bidiIsolate: Direction.LTR,
 });
+
+const STRONG_RTL_RE = /[\u0591-\u07FF\u200F\u202B\u202E\uFB1D-\uFDFD\uFE70-\uFEFC]/;
+const STRONG_LTR_RE = /[A-Za-z\u00C0-\u02B8\u0370-\u052F\u200E\u202A\u202D]/;
+
+function detectLineDirection(text) {
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (STRONG_RTL_RE.test(ch)) return 'rtl';
+    if (STRONG_LTR_RE.test(ch)) return 'ltr';
+  }
+  return 'auto';
+}
 
 function buildDirectionDecorations(view, mode) {
   const { state } = view;
@@ -52,7 +65,7 @@ function buildDirectionDecorations(view, mode) {
     });
   }
 
-  const decorations = [];
+  const lineDecorations = [];
   const seenLines = new Set();
 
   for (const { from, to } of view.visibleRanges) {
@@ -63,31 +76,44 @@ function buildDirectionDecorations(view, mode) {
       seenLines.add(lineNo);
       const line = doc.line(lineNo);
       if (fencedLineNumbers.has(lineNo)) {
-        decorations.push(fencedLineDeco.range(line.from));
+        lineDecorations.push(fencedLineDeco.range(line.from));
       } else if (mode === 'rtl') {
-        decorations.push(rtlLineDeco.range(line.from));
+        lineDecorations.push(rtlLineDeco.range(line.from));
       } else if (mode === 'ltr') {
-        decorations.push(ltrLineDeco.range(line.from));
+        lineDecorations.push(ltrLineDeco.range(line.from));
       } else {
-        decorations.push(autoLineDeco.range(line.from));
+        const autoDir = detectLineDirection(line.text);
+        if (autoDir === 'rtl') {
+          lineDecorations.push(rtlLineDeco.range(line.from));
+        } else if (autoDir === 'ltr') {
+          lineDecorations.push(ltrLineDeco.range(line.from));
+        } else {
+          lineDecorations.push(autoLineDeco.range(line.from));
+        }
       }
     }
   }
 
+  const inlineDecorations = [];
   for (const range of inlineCodeRanges) {
     if (range.from < range.to) {
-      decorations.push(inlineCodeDeco.range(range.from, range.to));
+      inlineDecorations.push(inlineCodeDeco.range(range.from, range.to));
     }
   }
 
-  return Decoration.set(decorations, true);
+  return {
+    lines: Decoration.set(lineDecorations, true),
+    inlines: Decoration.set(inlineDecorations, true),
+  };
 }
 
 function createLineDirectionPlugin(mode) {
   return ViewPlugin.fromClass(
     class {
       constructor(view) {
-        this.decorations = buildDirectionDecorations(view, mode);
+        const built = buildDirectionDecorations(view, mode);
+        this.lines = built.lines;
+        this.inlines = built.inlines;
       }
 
       update(update) {
@@ -96,12 +122,18 @@ function createLineDirectionPlugin(mode) {
           update.viewportChanged ||
           syntaxTree(update.startState) !== syntaxTree(update.state)
         ) {
-          this.decorations = buildDirectionDecorations(update.view, mode);
+          const built = buildDirectionDecorations(update.view, mode);
+          this.lines = built.lines;
+          this.inlines = built.inlines;
         }
       }
     },
     {
-      decorations: (v) => v.decorations,
+      decorations: (v) => v.lines,
+      provide: (plugin) => [
+        EditorView.decorations.of((view) => view.plugin(plugin)?.inlines || Decoration.none),
+        EditorView.bidiIsolatedRanges.of((view) => view.plugin(plugin)?.inlines || Decoration.none),
+      ],
     }
   );
 }

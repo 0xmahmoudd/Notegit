@@ -166,6 +166,62 @@ export const CodeMirrorEditor = forwardRef(function CodeMirrorEditor(
         });
         return true;
       },
+      getAnchorPosition() {
+        const view = viewRef.current;
+        if (!view) return null;
+        const scroller = view.scrollDOM;
+        const scrollerRect = scroller.getBoundingClientRect();
+        const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+        const ratio = maxScroll > 0 ? scroller.scrollTop / maxScroll : 0;
+
+        const doc = view.state.doc;
+        const head = view.state.selection.main.head;
+        const cursorLine = doc.lineAt(head).number;
+        const cursorCoords = view.coordsAtPos(head, view.state.selection.main.assoc || -1);
+
+        if (
+          cursorCoords &&
+          cursorCoords.bottom >= scrollerRect.top &&
+          cursorCoords.top <= scrollerRect.bottom
+        ) {
+          return {
+            line: cursorLine,
+            offsetInView: Math.max(12, cursorCoords.top - scrollerRect.top),
+            ratio,
+            totalLines: doc.lines,
+          };
+        }
+
+        const topBlock = view.lineBlockAtHeight(scroller.scrollTop + 16);
+        const topLine = doc.lineAt(topBlock.from).number;
+        const topCoords = view.coordsAtPos(topBlock.from);
+        const offsetInView = topCoords ? Math.max(0, topCoords.top - scrollerRect.top) : 16;
+
+        return {
+          line: topLine,
+          offsetInView,
+          ratio,
+          totalLines: doc.lines,
+        };
+      },
+      scrollToLine(lineNumber, offsetInView = 24) {
+        const view = viewRef.current;
+        if (!view) return;
+        const doc = view.state.doc;
+        const clamped = Math.max(1, Math.min(doc.lines, Math.round(lineNumber || 1)));
+        const pos = doc.line(clamped).from;
+        view.requestMeasure();
+        requestAnimationFrame(() => {
+          const currentView = viewRef.current;
+          if (!currentView) return;
+          const block = currentView.lineBlockAt(pos);
+          currentView.scrollDOM.scrollTop = Math.max(0, block.top - offsetInView);
+        });
+      },
+      refreshLayout() {
+        const view = viewRef.current;
+        if (view) view.requestMeasure();
+      },
     }),
     []
   );
@@ -253,6 +309,7 @@ export const CodeMirrorEditor = forwardRef(function CodeMirrorEditor(
     view.dispatch({
       effects: directionCompartment.reconfigure(createDirectionExtension(direction)),
     });
+    view.requestMeasure();
   }, [direction]);
 
   useEffect(() => {

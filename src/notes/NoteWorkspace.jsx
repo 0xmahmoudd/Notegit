@@ -9,6 +9,7 @@ import { MarkdownPreview } from '../preview/MarkdownPreview.jsx';
 import { SettingsModal } from '../settings/SettingsModal.jsx';
 import { useSettings } from '../settings/useSettings.js';
 import { CATEGORY_ALL, CATEGORY_UNCATEGORIZED, NotesList } from './NotesList.jsx';
+import { TabsBar } from './TabsBar.jsx';
 import { uploadNoteImage } from './imagesApi.js';
 import { createNote, deleteNote, listNotes, updateNote } from './notesApi.js';
 import { getLocalDraft, useAutosave } from './useAutosave.js';
@@ -47,6 +48,7 @@ function useIsMobile(breakpoint = 860) {
 
 export function NoteWorkspace() {
   const { user, signOut } = useAuth();
+  const userId = user?.id ?? null;
   const { settings } = useSettings();
   const isMobile = useIsMobile();
 
@@ -56,6 +58,7 @@ export function NoteWorkspace() {
   const [creating, setCreating] = useState(false);
 
   const [activeNoteId, setActiveNoteId] = useState(null);
+  const [openTabIds, setOpenTabIds] = useState([]);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [direction, setDirection] = useState(settings.defaultDirection || 'auto');
@@ -75,7 +78,10 @@ export function NoteWorkspace() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [uploadingCount, setUploadingCount] = useState(0);
   const editorRef = useRef(null);
+  const previewPaneRef = useRef(null);
   const imageInputRef = useRef(null);
+  const pendingPreviewAnchorRef = useRef(null);
+  const pendingEditorAnchorRef = useRef(null);
 
   // Commits & history state
   const [commits, setCommits] = useState([]);
@@ -150,22 +156,60 @@ export function NoteWorkspace() {
     [resetForNote, scheduleSave]
   );
 
+  const persistTabsState = useCallback(
+    (tabs, activeId) => {
+      if (!userId) return;
+      try {
+        localStorage.setItem(`notes_open_tabs_v1:${userId}`, JSON.stringify(tabs));
+        if (activeId) {
+          localStorage.setItem(`notes_active_tab_v1:${userId}`, activeId);
+        } else {
+          localStorage.removeItem(`notes_active_tab_v1:${userId}`);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    },
+    [userId]
+  );
+
+  const loadInitialTabsFromStorage = useCallback(
+    (rows) => {
+      if (!rows.length) return { tabs: [], activeNote: null };
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      let savedTabs = [];
+      let savedActive = null;
+      if (userId) {
+        try {
+          const rawTabs = localStorage.getItem(`notes_open_tabs_v1:${userId}`);
+          savedTabs = rawTabs ? JSON.parse(rawTabs) : [];
+          savedActive = localStorage.getItem(`notes_active_tab_v1:${userId}`);
+        } catch {
+          savedTabs = [];
+        }
+      }
+      const validTabs = Array.isArray(savedTabs) ? savedTabs.filter((id) => byId.has(id)) : [];
+      const tabs = validTabs.length > 0 ? validTabs : [rows[0].id];
+      const activeId = savedActive && tabs.includes(savedActive) ? savedActive : tabs[0];
+      return { tabs, activeNote: byId.get(activeId) || rows[0] };
+    },
+    [userId]
+  );
+
   const loadNotesData = useCallback(async () => {
     setLoadError('');
     try {
       const rows = await listNotes();
       setNotes(rows);
-      if (rows.length > 0) {
-        applySelectedNote(rows[0]);
-      } else {
-        applySelectedNote(null);
-      }
+      const { tabs, activeNote } = loadInitialTabsFromStorage(rows);
+      setOpenTabIds(tabs);
+      applySelectedNote(activeNote);
     } catch (err) {
       setLoadError(err?.message || 'Could not load notes.');
     } finally {
       setLoadingNotes(false);
     }
-  }, [applySelectedNote]);
+  }, [applySelectedNote, loadInitialTabsFromStorage]);
 
   const retryLoadNotes = useCallback(() => {
     setLoadingNotes(true);
@@ -178,11 +222,9 @@ export function NoteWorkspace() {
       .then((rows) => {
         if (!active) return;
         setNotes(rows);
-        if (rows.length > 0) {
-          applySelectedNote(rows[0]);
-        } else {
-          applySelectedNote(null);
-        }
+        const { tabs, activeNote } = loadInitialTabsFromStorage(rows);
+        setOpenTabIds(tabs);
+        applySelectedNote(activeNote);
       })
       .catch((err) => {
         if (!active) return;
@@ -195,7 +237,7 @@ export function NoteWorkspace() {
     return () => {
       active = false;
     };
-  }, [applySelectedNote]);
+  }, [applySelectedNote, loadInitialTabsFromStorage]);
 
   const fetchCommitsForNote = useCallback(async (noteId) => {
     if (!noteId) return;
@@ -234,6 +276,12 @@ export function NoteWorkspace() {
   }, [activeNoteId]);
 
   const handleSelectNote = async (nextId) => {
+    setOpenTabIds((prev) => {
+      const nextTabs = prev.includes(nextId) ? prev : [...prev, nextId];
+      persistTabsState(nextTabs, nextId);
+      return nextTabs;
+    });
+
     if (nextId === activeNoteId) return;
     await flushSave();
     const target = notes.find((n) => n.id === nextId);
@@ -242,6 +290,37 @@ export function NoteWorkspace() {
       setCommitsError('');
       applySelectedNote(target);
     }
+  };
+
+  const handleCloseTab = async (tabId) => {
+    const idx = openTabIds.indexOf(tabId);
+    if (idx === -1) return;
+
+    const remainingTabs = openTabIds.filter((id) => id !== tabId);
+
+    if (tabId !== activeNoteId) {
+      setOpenTabIds(remainingTabs);
+      persistTabsState(remainingTabs, activeNoteId);
+      return;
+    }
+
+    await flushSave();
+    const nextActiveId =
+      remainingTabs.length > 0 ? remainingTabs[Math.min(idx, remainingTabs.length - 1)] : null;
+
+    setOpenTabIds(remainingTabs);
+    persistTabsState(remainingTabs, nextActiveId);
+
+    if (nextActiveId) {
+      const target = notes.find((n) => n.id === nextActiveId);
+      if (target) {
+        setLoadingCommits(true);
+        setCommitsError('');
+        applySelectedNote(target);
+        return;
+      }
+    }
+    applySelectedNote(null);
   };
 
   const handleCreateNote = async () => {
@@ -260,6 +339,11 @@ export function NoteWorkspace() {
         category: initialCategory,
       });
       setNotes((prev) => [created, ...prev]);
+      setOpenTabIds((prev) => {
+        const nextTabs = [...prev, created.id];
+        persistTabsState(nextTabs, created.id);
+        return nextTabs;
+      });
       setCommits([]);
       applySelectedNote(created);
       setSidebarOpen(false);
@@ -274,13 +358,25 @@ export function NoteWorkspace() {
     setLoadError('');
     try {
       await deleteNote(id);
-      setNotes((prev) => {
-        const remaining = prev.filter((n) => n.id !== id);
-        if (id === activeNoteId) {
-          applySelectedNote(remaining[0] || null);
+      const remainingNotes = notes.filter((n) => n.id !== id);
+      const remainingTabs = openTabIds.filter((tid) => tid !== id);
+      setNotes(remainingNotes);
+      setOpenTabIds(remainingTabs);
+
+      if (id === activeNoteId) {
+        const nextActiveId = remainingTabs[0] || remainingNotes[0]?.id || null;
+        if (nextActiveId && !remainingTabs.includes(nextActiveId)) {
+          const nextTabs = [nextActiveId];
+          setOpenTabIds(nextTabs);
+          persistTabsState(nextTabs, nextActiveId);
+        } else {
+          persistTabsState(remainingTabs, nextActiveId);
         }
-        return remaining;
-      });
+        const nextNote = remainingNotes.find((n) => n.id === nextActiveId) || null;
+        applySelectedNote(nextNote);
+      } else {
+        persistTabsState(remainingTabs, activeNoteId);
+      }
     } catch (err) {
       setLoadError(err?.message || 'Failed to delete note.');
     }
@@ -475,6 +571,114 @@ export function NoteWorkspace() {
   const showEditor = effectiveMode === 'edit' || effectiveMode === 'split';
   const showPreview = effectiveMode === 'preview' || effectiveMode === 'split';
 
+  const getPreviewAnchor = useCallback(() => {
+    const container = previewPaneRef.current;
+    if (!container) return null;
+    const containerRect = container.getBoundingClientRect();
+    const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+    const ratio = maxScroll > 0 ? container.scrollTop / maxScroll : 0;
+
+    const nodes = container.querySelectorAll('[data-source-line]');
+    for (const el of nodes) {
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom >= containerRect.top + 8) {
+        const line = Number(el.getAttribute('data-source-line'));
+        if (Number.isFinite(line) && line > 0) {
+          return {
+            line,
+            offsetInView: Math.max(12, rect.top - containerRect.top),
+            ratio,
+          };
+        }
+      }
+    }
+    return { line: 1, offsetInView: 24, ratio };
+  }, []);
+
+  const scrollPreviewToAnchor = useCallback((anchor) => {
+    const container = previewPaneRef.current;
+    if (!container || !anchor) return;
+    const nodes = Array.from(container.querySelectorAll('[data-source-line]'));
+    let bestBefore = null;
+    let bestLine = -1;
+    let firstAfter = null;
+    let firstAfterLine = Infinity;
+
+    for (const el of nodes) {
+      const line = Number(el.getAttribute('data-source-line'));
+      if (!Number.isFinite(line)) continue;
+      if (line <= anchor.line && line >= bestLine) {
+        bestLine = line;
+        bestBefore = el;
+      } else if (line > anchor.line && line < firstAfterLine) {
+        firstAfterLine = line;
+        firstAfter = el;
+      }
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    if (bestBefore) {
+      const elRect = bestBefore.getBoundingClientRect();
+      let targetTop =
+        container.scrollTop + (elRect.top - containerRect.top) - (anchor.offsetInView || 24);
+
+      if (firstAfter && firstAfterLine > bestLine) {
+        const afterRect = firstAfter.getBoundingClientRect();
+        const fraction = (anchor.line - bestLine) / (firstAfterLine - bestLine);
+        const spanPx = Math.max(0, afterRect.top - elRect.top);
+        targetTop += spanPx * fraction;
+      }
+
+      container.scrollTop = Math.max(0, targetTop);
+      return;
+    }
+
+    const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+    container.scrollTop = Math.max(0, anchor.ratio * maxScroll);
+  }, []);
+
+  const switchModeWithScrollSync = useCallback(
+    (nextMode, setter) => {
+      const nextShowEditor = nextMode === 'edit' || nextMode === 'split';
+      const nextShowPreview = nextMode === 'preview' || nextMode === 'split';
+
+      if (!showPreview && nextShowPreview && showEditor) {
+        pendingPreviewAnchorRef.current = editorRef.current?.getAnchorPosition() || null;
+      } else if (!showEditor && nextShowEditor && showPreview) {
+        pendingEditorAnchorRef.current = getPreviewAnchor();
+      }
+      setter(nextMode);
+    },
+    [getPreviewAnchor, showEditor, showPreview]
+  );
+
+  useEffect(() => {
+    if (!activeNoteId) return;
+    if (showPreview && pendingPreviewAnchorRef.current) {
+      const anchor = pendingPreviewAnchorRef.current;
+      pendingPreviewAnchorRef.current = null;
+      requestAnimationFrame(() => {
+        scrollPreviewToAnchor(anchor);
+        // Re-align shortly after in case async highlighters/diagrams adjusted layout
+        setTimeout(() => scrollPreviewToAnchor(anchor), 120);
+      });
+    }
+    if (showEditor) {
+      if (pendingEditorAnchorRef.current) {
+        const anchor = pendingEditorAnchorRef.current;
+        pendingEditorAnchorRef.current = null;
+        editorRef.current?.scrollToLine(anchor.line, anchor.offsetInView);
+      } else {
+        requestAnimationFrame(() => editorRef.current?.refreshLayout());
+      }
+    }
+  }, [activeNoteId, effectiveMode, scrollPreviewToAnchor, showEditor, showPreview]);
+
+  const openTabs = useMemo(() => {
+    const byId = new Map(notes.map((n) => [n.id, n]));
+    return openTabIds.map((id) => byId.get(id)).filter(Boolean);
+  }, [notes, openTabIds]);
+
   const saveLabel =
     saveStatus === 'saving'
       ? 'Saving…'
@@ -547,7 +751,7 @@ export function NoteWorkspace() {
                       key={mode}
                       type="button"
                       className={`segmented-btn ${viewMode === mode ? 'active' : ''}`}
-                      onClick={() => setViewMode(mode)}
+                      onClick={() => switchModeWithScrollSync(mode, setViewMode)}
                     >
                       {mode === 'edit' ? 'Edit' : mode === 'split' ? 'Split' : 'Preview'}
                     </button>
@@ -560,7 +764,7 @@ export function NoteWorkspace() {
                     role="tab"
                     aria-selected={mobileTab === 'edit'}
                     className={`segmented-btn ${mobileTab === 'edit' ? 'active' : ''}`}
-                    onClick={() => setMobileTab('edit')}
+                    onClick={() => switchModeWithScrollSync('edit', setMobileTab)}
                   >
                     Edit
                   </button>
@@ -569,7 +773,7 @@ export function NoteWorkspace() {
                     role="tab"
                     aria-selected={mobileTab === 'preview'}
                     className={`segmented-btn ${mobileTab === 'preview' ? 'active' : ''}`}
-                    onClick={() => setMobileTab('preview')}
+                    onClick={() => switchModeWithScrollSync('preview', setMobileTab)}
                   >
                     Preview
                   </button>
@@ -668,6 +872,15 @@ export function NoteWorkspace() {
           </div>
         </header>
 
+        <TabsBar
+          openTabs={openTabs}
+          activeNoteId={activeNoteId}
+          creating={creating}
+          onSelectTab={handleSelectNote}
+          onCloseTab={handleCloseTab}
+          onCreateNote={handleCreateNote}
+        />
+
         {loadError && (
           <div className="error-banner" role="alert">
             <span>{loadError}</span>
@@ -741,22 +954,27 @@ export function NoteWorkspace() {
 
             <div className="editor-body">
               <div className={`panes ${effectiveMode}`}>
-                {showEditor && (
-                  <section className="pane-editor" aria-label="Markdown editor">
-                    <CodeMirrorEditor
-                      ref={editorRef}
-                      value={content}
-                      direction={direction}
-                      onChange={(nextContent) => updateField({ content: nextContent })}
-                      onImageFiles={handleImageFiles}
-                    />
-                  </section>
-                )}
-                {showPreview && (
-                  <section className="pane-preview" aria-label="Markdown preview">
-                    <MarkdownPreview content={content} direction={direction} />
-                  </section>
-                )}
+                <section
+                  className={`pane-editor ${showEditor ? '' : 'pane-hidden'}`}
+                  aria-label="Markdown editor"
+                  aria-hidden={!showEditor || undefined}
+                >
+                  <CodeMirrorEditor
+                    ref={editorRef}
+                    value={content}
+                    direction={direction}
+                    onChange={(nextContent) => updateField({ content: nextContent })}
+                    onImageFiles={handleImageFiles}
+                  />
+                </section>
+                <section
+                  ref={previewPaneRef}
+                  className={`pane-preview ${showPreview ? '' : 'pane-hidden'}`}
+                  aria-label="Markdown preview"
+                  aria-hidden={!showPreview || undefined}
+                >
+                  <MarkdownPreview content={content} direction={direction} />
+                </section>
               </div>
 
               <HistoryPanel
@@ -788,7 +1006,7 @@ export function NoteWorkspace() {
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        onViewModeChange={(mode) => setViewMode(mode)}
+        onViewModeChange={(mode) => switchModeWithScrollSync(mode, setViewMode)}
       />
     </div>
   );
