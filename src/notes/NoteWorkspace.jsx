@@ -65,8 +65,10 @@ export function NoteWorkspace() {
   const [category, setCategory] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(CATEGORY_ALL);
 
-  const [viewMode, setViewMode] = useState(settings.defaultViewMode || 'split');
-  const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
+  const [viewMode, setViewMode] = useState(settings.defaultViewMode || 'preview');
+  const [mobileTab, setMobileTab] = useState(
+    settings.defaultViewMode === 'edit' ? 'edit' : 'preview'
+  ); // 'edit' | 'preview'
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {

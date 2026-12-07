@@ -56,7 +56,8 @@ export const DEFAULT_SETTINGS = {
   fontSize: 16,
   lineHeight: 1.7,
   defaultDirection: 'auto',
-  defaultViewMode: 'split',
+  defaultViewMode: 'preview',
+  defaultViewModeVersion: 2,
 };
 
 const BASE_KEY = 'notes_settings_v1';
@@ -76,10 +77,16 @@ export function loadSettings(userId) {
       localStorage.getItem(BASE_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
-    return {
+    const merged = {
       ...DEFAULT_SETTINGS,
       ...parsed,
     };
+    if (parsed.defaultViewModeVersion !== DEFAULT_SETTINGS.defaultViewModeVersion) {
+      merged.defaultViewMode = DEFAULT_SETTINGS.defaultViewMode;
+      merged.defaultViewModeVersion = DEFAULT_SETTINGS.defaultViewModeVersion;
+      saveSettings(merged, userId);
+    }
+    return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
