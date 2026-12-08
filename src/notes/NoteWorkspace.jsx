@@ -532,18 +532,30 @@ export function NoteWorkspace() {
   useEffect(() => {
     const order = ['auto', 'rtl', 'ltr'];
     const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
         e.preventDefault();
         flushSave();
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b' && !e.shiftKey) {
+      } else if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'b'
+      ) {
         e.preventDefault();
         toggleSidebar();
-      } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && activeNoteId) {
+      } else if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        e.key === 'Enter' &&
+        activeNoteId
+      ) {
         e.preventDefault();
         setCommitDialogOpen(true);
       } else if (
         (e.metaKey || e.ctrlKey) &&
         e.shiftKey &&
+        !e.altKey &&
         e.key.toLowerCase() === 'd' &&
         activeNoteId
       ) {

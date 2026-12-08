@@ -1,19 +1,23 @@
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { history } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { HighlightStyle, bracketMatching, syntaxHighlighting } from '@codemirror/language';
+import { highlightSelectionMatches, search } from '@codemirror/search';
 import { Compartment, EditorState } from '@codemirror/state';
 import {
+  crosshairCursor,
   drawSelection,
   EditorView,
   highlightActiveLine,
   keymap,
   lineNumbers,
   placeholder as cmPlaceholder,
+  rectangularSelection,
 } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { isSupportedImageFile } from '../notes/imagesApi.js';
 import { createDirectionExtension, directionCompartment } from './directionPlugin.js';
+import { vscodeKeymap } from './vscodeKeymap.js';
 import './editor.css';
 
 const markdownHighlightStyle = HighlightStyle.define([
@@ -243,11 +247,20 @@ export const CodeMirrorEditor = forwardRef(function CodeMirrorEditor(
         highlightActiveLine(),
         history(),
         drawSelection(),
+        EditorState.allowMultipleSelections.of(true),
+        EditorView.clickAddsSelectionRange.of((event) => event.altKey && !event.shiftKey),
+        rectangularSelection({
+          eventFilter: (event) => event.altKey && event.shiftKey && event.button === 0,
+        }),
+        crosshairCursor({ key: 'Alt' }),
         EditorView.lineWrapping,
         markdown({ base: markdownLanguage }),
+        bracketMatching(),
         syntaxHighlighting(markdownHighlightStyle),
+        search({ top: true }),
+        highlightSelectionMatches({ minSelectionLength: 2, maxMatches: 500 }),
         editorBaseTheme,
-        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        keymap.of(vscodeKeymap),
         readOnlyComp.of(EditorState.readOnly.of(readOnly)),
         placeholderComp.of(cmPlaceholder(placeholder)),
         directionCompartment.of(createDirectionExtension(direction)),

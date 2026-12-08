@@ -57,3 +57,99 @@
   font-family: var(--font-code);
   font-size: 0.9em;
 }
+
+.cm-host .cm-selectionMatch {
+  background-color: var(--accent-soft);
+  border-radius: 2px;
+}
+
+.cm-host .cm-searchMatch {
+  background-color: rgba(245, 158, 11, 0.24);
+  outline: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 2px;
+}
+
+.cm-host .cm-searchMatch.cm-searchMatch-selected {
+  background-color: var(--accent-soft);
+  outline: 1px solid var(--accent);
+}
+
+.cm-host .cm-editor .cm-matchingBracket,
+.cm-host .cm-editor .cm-nonmatchingBracket {
+  background-color: var(--accent-soft);
+  outline: 1px solid var(--accent);
+  border-radius: 2px;
+}
+
+.cm-host .cm-panels {
+  background-color: var(--bg-surface);
+  color: var(--fg-primary);
+  border-color: var(--border-subtle);
+  font-family: var(--font-ui);
+}
+
+.cm-host .cm-panels-top {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cm-host .cm-panel.cm-search,
+.cm-host .cm-panel.cm-gotoLine {
+  padding: 8px 12px;
+  font-size: 12.5px;
+  background-color: var(--bg-surface);
+  color: var(--fg-primary);
+  direction: ltr;
+}
+
+.cm-host .cm-panel .cm-textfield {
+  background-color: var(--bg-input);
+  color: var(--fg-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.cm-host .cm-panel .cm-textfield:focus {
+  border-color: var(--accent);
+}
+
+.cm-host .cm-panel .cm-button {
+  background-image: none;
+  background-color: var(--bg-elevated);
+  color: var(--fg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cm-host .cm-panel .cm-button:hover {
+  background-color: var(--bg-hover);
+  color: var(--fg-primary);
+  border-color: var(--border-strong);
+}
+
+.cm-host .cm-panel.cm-search label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--fg-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cm-host .cm-panel.cm-search button[name='close'] {
+  color: var(--fg-muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.cm-host .cm-panel.cm-search button[name='close']:hover {
+  background-color: var(--bg-hover);
+  color: var(--fg-primary);
+}
